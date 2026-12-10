@@ -30,7 +30,10 @@ REGIONS = {
     "east": ["VA", "NC", "PA", "NY", "GA", "ME"],
     "central": ["OH", "WI", "MN", "IA", "MO", "TX"],
     "west": ["CO", "OR", "WA", "ID", "MT", "CA"],
+    "south": ["FL", "AL", "LA", "OK", "KS", "NM"],
 }
+POWER = "https://power.larc.nasa.gov/api/temporal/daily/point"
+WX = ["p1", "p3", "p7", "p30", "t7", "snow30", "melt7"]
 
 
 def _get(url: str, params: dict, tries: int = 5) -> requests.Response:
@@ -90,6 +93,33 @@ def fetch_flow(site: str) -> pd.Series:
     return s.asfreq("D")
 
 
+def fetch_weather(lat: float, lon: float) -> pd.DataFrame:
+    """Daily precipitation (mm) and mean 2 m temperature (C) from NASA POWER (0.5 degree grid)."""
+    r = _get(POWER, {"parameters": "PRECTOTCORR,T2M", "community": "AG", "latitude": round(lat, 3),
+                     "longitude": round(lon, 3), "start": START.replace("-", ""), "end": END.replace("-", ""),
+                     "format": "JSON"})
+    par = r.json()["properties"]["parameter"]
+    w = pd.DataFrame({"precip": par["PRECTOTCORR"], "tmean": par["T2M"]})
+    w.index = pd.to_datetime(w.index, format="%Y%m%d")
+    return w.mask(w <= -900).astype(float).asfreq("D")
+
+
+def download_weather(sites: pd.DataFrame, cache: Path) -> dict:
+    cache.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for i, row in enumerate(sites.itertuples(), 1):
+        f = cache / f"wx_{row.site_no}.csv"
+        if f.exists():
+            w = pd.read_csv(f, index_col=0, parse_dates=True)
+        else:
+            w = fetch_weather(float(row.dec_lat_va), float(row.dec_long_va))
+            w.to_csv(f)
+            time.sleep(1)
+        print(f"  weather {i}/{len(sites)} {row.site_no}: {w.precip.notna().sum()} days", flush=True)
+        out[row.site_no] = w
+    return out
+
+
 def download(sites: pd.DataFrame, cache: Path) -> pd.DataFrame:
     cache.mkdir(parents=True, exist_ok=True)
     out = {}
@@ -105,8 +135,12 @@ def download(sites: pd.DataFrame, cache: Path) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def features(flow: pd.DataFrame, h: int) -> pd.DataFrame:
-    """One row per site-day: lags of log flow known at day t, target log flow at t+h."""
+def features(flow: pd.DataFrame, h: int, weather: dict | None = None) -> pd.DataFrame:
+    """One row per site-day: lags of log flow known at day t, target log flow at t+h.
+
+    With weather, adds rain and temperature up to day t, a snow-store proxy (precipitation on
+    freezing days over 30 days), a melt proxy (degree-days over 7 days) and, for the oracle
+    model only, observed precipitation over the forecast window (t+1 .. t+h)."""
     rows = []
     for s in flow.columns:
         y = np.log1p(flow[s])
@@ -114,6 +148,14 @@ def features(flow: pd.DataFrame, h: int) -> pd.DataFrame:
         d["mean30"] = y.rolling(30, min_periods=20).mean()
         doy = (y.index.dayofyear + h) / 365.25 * 2 * np.pi
         d["sin"], d["cos"] = np.sin(doy), np.cos(doy)
+        if weather is not None:
+            w = weather[s].reindex(y.index)
+            p, t = w.precip, w.tmean
+            d["p1"], d["p3"], d["p7"], d["p30"] = p, p.rolling(3).sum(), p.rolling(7).sum(), p.rolling(30).sum()
+            d["t7"] = t.rolling(7).mean()
+            d["snow30"] = p.where(t < 0, 0.0).rolling(30).sum()
+            d["melt7"] = t.clip(lower=0).rolling(7).sum()
+            d["pfut"] = p[::-1].rolling(h).sum()[::-1].shift(-1)
         d["target"] = y.shift(-h)
         when = y.index + pd.Timedelta(days=h)
         d["site"], d["year"], d["doy"] = s, when.year, np.minimum(when.dayofyear, 365)
@@ -138,17 +180,23 @@ def standardise(train: pd.DataFrame, *frames: pd.DataFrame):
 
 
 def fit_predict(train: pd.DataFrame, test: pd.DataFrame, seed: int) -> dict:
+    """Baselines, ridge and boosting on flow history; with weather columns present, also
+    boosting with past weather and an oracle that also sees the observed future rain."""
     tr, te = standardise(train, test)
     sd = test.site.map(train.groupby("site").lag0.std()).clip(lower=1e-6).to_numpy()
     mu = test.site.map(train.groupby("site").lag0.mean()).to_numpy()
     clim = train.groupby(["site", "doy"]).target.mean()
     pred = {"persistence": test.lag0.to_numpy(),
             "climatology": clim.reindex(pd.MultiIndex.from_arrays([test.site, test.doy])).to_numpy()}
-    X, y = tr[XCOLS].to_numpy(), tr.target.to_numpy()
-    pred["ridge"] = Ridge(alpha=1.0).fit(X, y).predict(te[XCOLS].to_numpy()) * sd + mu
-    gbm = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
-                                        random_state=seed, early_stopping=False)
-    pred["gbm"] = gbm.fit(X, y).predict(te[XCOLS].to_numpy()) * sd + mu
+    y = tr.target.to_numpy()
+    pred["ridge"] = Ridge(alpha=1.0).fit(tr[XCOLS].to_numpy(), y).predict(te[XCOLS].to_numpy()) * sd + mu
+    specs = {"gbm": XCOLS}
+    if "p1" in train:
+        specs.update({"gbm_wx": XCOLS + WX, "gbm_wx_oracle": XCOLS + WX + ["pfut"]})
+    for name, cols in specs.items():
+        gbm = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
+                                            random_state=seed, early_stopping=False)
+        pred[name] = gbm.fit(tr[cols].to_numpy(), y).predict(te[cols].to_numpy()) * sd + mu
     return pred
 
 
@@ -163,17 +211,17 @@ def score(test: pd.DataFrame, pred: dict, scheme: str, h: int) -> list[dict]:
     rows = []
     for (s, yr), idx in test.groupby(["site", "year"]).indices.items():
         obs = test.target.to_numpy()[idx]
-        for m in MODELS:
+        for m in pred:
             sim = pred[m][idx]
             rows.append({"site": s, "year": int(yr), "horizon": h, "scheme": scheme, "model": m,
                          "nse": nse(obs, sim), "mae": float(np.nanmean(np.abs(obs - sim)))})
     return rows
 
 
-def run(flow: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
+def run(flow: pd.DataFrame, seed: int = 0, weather: dict | None = None) -> pd.DataFrame:
     rows = []
     for h in HORIZONS:
-        f = features(flow, h)
+        f = features(flow, h, weather)
         frozen_tr = f[f.year.between(*FROZEN_TRAIN)]
         test_all = f[f.year.isin(TEST_YEARS)]
         print(f"h={h}: frozen model on {len(frozen_tr):,} rows", flush=True)
@@ -199,11 +247,14 @@ def summarise(res: pd.DataFrame, flow: pd.DataFrame, n_boot: int = 2000, seed: i
             name = f"{key[0]}_{key[1]}"
             drift = (late.loc[key] - early.loc[key]).reindex(sites)
             hres[name] = {"median_nse": float(site_m.loc[key].median()), "drift_2020s_vs_2000_04": _boot(drift, rng, n_boot)}
-        for m in ("ridge", "gbm"):
+        for m in [m for m in ("ridge", "gbm", "gbm_wx", "gbm_wx_oracle") if ("frozen", m) in site_m.index]:
             diff = (late.loc[("retrained", m)] - late.loc[("frozen", m)]).reindex(sites)
             hres[f"{m}_retrained_minus_frozen_2020s"] = _boot(diff, rng, n_boot)
             diff = (site_m.loc[("frozen", m)] - site_m.loc[("frozen", "persistence")]).reindex(sites)
             hres[f"{m}_minus_persistence"] = _boot(diff, rng, n_boot)
+        for m in ("gbm_wx", "gbm_wx_oracle"):
+            if ("frozen", m) in site_m.index:
+                hres[f"{m}_minus_gbm"] = _boot((site_m.loc[("frozen", m)] - site_m.loc[("frozen", "gbm")]).reindex(sites), rng, n_boot)
         out["results"][str(h)] = hres
     lf = np.log1p(flow)
     shift = (lf[lf.index.year >= 2010].mean() - lf[lf.index.year <= 1999].mean())
@@ -225,8 +276,9 @@ def main(argv=None):
     ap.add_argument("--per-state", type=int, default=4)
     ap.add_argument("--out", default="results")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--weather", action="store_true", help="add NASA POWER rain and temperature")
     a = ap.parse_args(argv)
-    out = Path(a.out) / a.region
+    out = Path(a.out) / (a.region + ("_weather" if a.weather else ""))
     out.mkdir(parents=True, exist_ok=True)
     sites = pd.concat([pick_sites(s, a.per_state, a.seed) for s in REGIONS[a.region]])
     print(f"{len(sites)} gauges", flush=True)
@@ -235,7 +287,10 @@ def main(argv=None):
     flow = flow.loc[:, flow.notna().mean() >= 0.95]
     sites[sites.site_no.isin(flow.columns)].to_csv(out / "sites_used.csv", index=False)
     print(f"{flow.shape[1]} gauges kept", flush=True)
-    res = run(flow, a.seed)
+    weather = None
+    if a.weather:
+        weather = download_weather(sites[sites.site_no.isin(flow.columns)], Path("cache"))
+    res = run(flow, a.seed, weather)
     res.to_csv(out / "site_year_scores.csv", index=False)
     s = summarise(res, flow, seed=a.seed)
     s["region"], s["states"] = a.region, REGIONS[a.region]

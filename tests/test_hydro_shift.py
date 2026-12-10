@@ -33,3 +33,30 @@ def test_run_and_summary(monkeypatch):
 def test_read_rdb():
     txt = "# c\nagency_cd\tsite_no\n5s\t15s\nUSGS\t01234567\n"
     assert h.read_rdb(txt).site_no.tolist() == ["01234567"]
+
+
+def _weather(flow):
+    rng = np.random.default_rng(1)
+    idx = flow.index
+    return {s: pd.DataFrame({"precip": rng.gamma(0.5, 4, len(idx)),
+                             "tmean": 10 + 12 * np.sin(2 * np.pi * idx.dayofyear / 365)}, index=idx) for s in flow}
+
+
+def test_weather_features_and_oracle_window():
+    flow = _flow(1)
+    w = _weather(flow)
+    f = h.features(flow, 7, w)
+    t = f.index[200]
+    p = w["00"].precip
+    assert np.isclose(f.loc[t, "pfut"], p[t + pd.Timedelta(days=1): t + pd.Timedelta(days=7)].sum())
+    assert np.isclose(f.loc[t, "p3"], p[t - pd.Timedelta(days=2): t].sum())
+
+
+def test_run_with_weather(monkeypatch):
+    monkeypatch.setattr(h, "TEST_YEARS", [2001, 2023])
+    monkeypatch.setattr(h, "HORIZONS", (7,))
+    flow = _flow()
+    res = h.run(flow, weather=_weather(flow))
+    assert {"gbm_wx", "gbm_wx_oracle"} <= set(res.model)
+    s = h.summarise(res, flow, n_boot=50)
+    assert "gbm_wx_minus_gbm" in s["results"]["7"]
