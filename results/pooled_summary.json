@@ -1,0 +1,564 @@
+{
+ "n_gauges": 72,
+ "n_unmanaged": 67,
+ "managed_rule": "CANAL|\\bPH\\b|POWERHOUSE|REGULATING|\\bDAM\\b|RESERVOIR|TOTAL FLOW",
+ "managed_gauges": [
+  "SF TOLT RIVER BL REGULATING BASIN NR CARNATION, WA",
+  "BIG WOOD RIVER AT HAILEY ID TOTAL FLOW",
+  "CHERRY C BL DION R HOLM PH NR MATHER CA",
+  "PONTIAC CANAL NEAR YUMA, AZ",
+  "VOLTA NO2 PH NR MANTON CA"
+ ],
+ "all": {
+  "1": {
+   "persistence_median_nse": 0.919,
+   "persistence_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.016,
+    "lo": -0.0027,
+    "hi": 0.0357,
+    "n": 72,
+    "share_positive": 0.58
+   },
+   "ridge_median_nse": 0.922,
+   "ridge_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.01,
+    "lo": -0.0101,
+    "hi": 0.0281,
+    "n": 72,
+    "share_positive": 0.61
+   },
+   "gbm_median_nse": 0.926,
+   "gbm_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0084,
+    "lo": -0.0128,
+    "hi": 0.0269,
+    "n": 72,
+    "share_positive": 0.64
+   },
+   "ridge_retrained_minus_frozen_2020s": {
+    "mean": 0.0019,
+    "lo": 0.0,
+    "hi": 0.0053,
+    "n": 72,
+    "share_positive": 0.46
+   },
+   "ridge_frozen_minus_persistence": {
+    "mean": 0.0101,
+    "lo": 0.0057,
+    "hi": 0.0154,
+    "n": 72,
+    "share_positive": 0.61
+   },
+   "gbm_retrained_minus_frozen_2020s": {
+    "mean": 0.0069,
+    "lo": 0.0009,
+    "hi": 0.0159,
+    "n": 72,
+    "share_positive": 0.56
+   },
+   "gbm_frozen_minus_persistence": {
+    "mean": 0.0131,
+    "lo": 0.0018,
+    "hi": 0.0242,
+    "n": 72,
+    "share_positive": 0.82
+   }
+  },
+  "7": {
+   "persistence_median_nse": 0.467,
+   "persistence_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.062,
+    "lo": 0.008,
+    "hi": 0.1152,
+    "n": 72,
+    "share_positive": 0.67
+   },
+   "ridge_median_nse": 0.551,
+   "ridge_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0293,
+    "lo": -0.0622,
+    "hi": 0.0898,
+    "n": 72,
+    "share_positive": 0.64
+   },
+   "gbm_median_nse": 0.552,
+   "gbm_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0248,
+    "lo": -0.073,
+    "hi": 0.0925,
+    "n": 72,
+    "share_positive": 0.67
+   },
+   "ridge_retrained_minus_frozen_2020s": {
+    "mean": 0.0238,
+    "lo": 0.0002,
+    "hi": 0.0689,
+    "n": 72,
+    "share_positive": 0.53
+   },
+   "ridge_frozen_minus_persistence": {
+    "mean": 0.1051,
+    "lo": 0.075,
+    "hi": 0.1377,
+    "n": 72,
+    "share_positive": 0.76
+   },
+   "gbm_retrained_minus_frozen_2020s": {
+    "mean": 0.0334,
+    "lo": 0.0032,
+    "hi": 0.0872,
+    "n": 72,
+    "share_positive": 0.6
+   },
+   "gbm_frozen_minus_persistence": {
+    "mean": 0.1154,
+    "lo": 0.0852,
+    "hi": 0.1474,
+    "n": 72,
+    "share_positive": 0.83
+   }
+  }
+ },
+ "unmanaged_only": {
+  "1": {
+   "persistence_median_nse": 0.924,
+   "persistence_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0074,
+    "lo": -0.0079,
+    "hi": 0.0228,
+    "n": 67,
+    "share_positive": 0.57
+   },
+   "ridge_median_nse": 0.924,
+   "ridge_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0027,
+    "lo": -0.0162,
+    "hi": 0.018,
+    "n": 67,
+    "share_positive": 0.6
+   },
+   "gbm_median_nse": 0.93,
+   "gbm_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0036,
+    "lo": -0.0184,
+    "hi": 0.0207,
+    "n": 67,
+    "share_positive": 0.63
+   },
+   "ridge_retrained_minus_frozen_2020s": {
+    "mean": 0.002,
+    "lo": 0.0,
+    "hi": 0.0052,
+    "n": 67,
+    "share_positive": 0.46
+   },
+   "ridge_frozen_minus_persistence": {
+    "mean": 0.0093,
+    "lo": 0.0055,
+    "hi": 0.0137,
+    "n": 67,
+    "share_positive": 0.63
+   },
+   "gbm_retrained_minus_frozen_2020s": {
+    "mean": 0.0031,
+    "lo": 0.0002,
+    "hi": 0.0073,
+    "n": 67,
+    "share_positive": 0.54
+   },
+   "gbm_frozen_minus_persistence": {
+    "mean": 0.014,
+    "lo": 0.0091,
+    "hi": 0.0199,
+    "n": 67,
+    "share_positive": 0.82
+   }
+  },
+  "7": {
+   "persistence_median_nse": 0.468,
+   "persistence_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0534,
+    "lo": -0.0024,
+    "hi": 0.1087,
+    "n": 67,
+    "share_positive": 0.66
+   },
+   "ridge_median_nse": 0.552,
+   "ridge_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.026,
+    "lo": -0.0667,
+    "hi": 0.0926,
+    "n": 67,
+    "share_positive": 0.64
+   },
+   "gbm_median_nse": 0.558,
+   "gbm_frozen_drift_2020s_minus_2000_04": {
+    "mean": 0.0249,
+    "lo": -0.0892,
+    "hi": 0.0949,
+    "n": 67,
+    "share_positive": 0.67
+   },
+   "ridge_retrained_minus_frozen_2020s": {
+    "mean": 0.0252,
+    "lo": -0.0001,
+    "hi": 0.0744,
+    "n": 67,
+    "share_positive": 0.52
+   },
+   "ridge_frozen_minus_persistence": {
+    "mean": 0.102,
+    "lo": 0.0716,
+    "hi": 0.1323,
+    "n": 67,
+    "share_positive": 0.76
+   },
+   "gbm_retrained_minus_frozen_2020s": {
+    "mean": 0.0319,
+    "lo": 0.002,
+    "hi": 0.0864,
+    "n": 67,
+    "share_positive": 0.61
+   },
+   "gbm_frozen_minus_persistence": {
+    "mean": 0.1128,
+    "lo": 0.0843,
+    "hi": 0.1446,
+    "n": 67,
+    "share_positive": 0.82
+   }
+  }
+ },
+ "by_region": {
+  "east": {
+   "1": {
+    "persistence_median_nse": 0.849,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0125,
+     "lo": -0.0165,
+     "hi": 0.0483,
+     "n": 24,
+     "share_positive": 0.42
+    },
+    "ridge_median_nse": 0.864,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0104,
+     "lo": -0.0132,
+     "hi": 0.0381,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "gbm_median_nse": 0.868,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0094,
+     "lo": -0.0156,
+     "hi": 0.038,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": 0.0013,
+     "lo": 0.0001,
+     "hi": 0.0028,
+     "n": 24,
+     "share_positive": 0.75
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.018,
+     "lo": 0.0097,
+     "hi": 0.0275,
+     "n": 24,
+     "share_positive": 0.83
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0017,
+     "lo": -0.0006,
+     "hi": 0.0042,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.0245,
+     "lo": 0.0153,
+     "hi": 0.0363,
+     "n": 24,
+     "share_positive": 0.92
+    }
+   },
+   "7": {
+    "persistence_median_nse": 0.332,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": -0.007,
+     "lo": -0.1056,
+     "hi": 0.0905,
+     "n": 24,
+     "share_positive": 0.46
+    },
+    "ridge_median_nse": 0.476,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0241,
+     "lo": -0.0436,
+     "hi": 0.0964,
+     "n": 24,
+     "share_positive": 0.42
+    },
+    "gbm_median_nse": 0.479,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0298,
+     "lo": -0.0348,
+     "hi": 0.0953,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": -0.0003,
+     "lo": -0.0043,
+     "hi": 0.0038,
+     "n": 24,
+     "share_positive": 0.46
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.1716,
+     "lo": 0.1272,
+     "hi": 0.2154,
+     "n": 24,
+     "share_positive": 0.92
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0027,
+     "lo": -0.0107,
+     "hi": 0.0156,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.1651,
+     "lo": 0.1234,
+     "hi": 0.2058,
+     "n": 24,
+     "share_positive": 0.92
+    }
+   }
+  },
+  "central": {
+   "1": {
+    "persistence_median_nse": 0.931,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": -0.0068,
+     "lo": -0.0376,
+     "hi": 0.0164,
+     "n": 24,
+     "share_positive": 0.5
+    },
+    "ridge_median_nse": 0.935,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": -0.0153,
+     "lo": -0.0602,
+     "hi": 0.0139,
+     "n": 24,
+     "share_positive": 0.5
+    },
+    "gbm_median_nse": 0.932,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": -0.0163,
+     "lo": -0.0664,
+     "hi": 0.0148,
+     "n": 24,
+     "share_positive": 0.58
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": 0.0043,
+     "lo": -0.0001,
+     "hi": 0.0127,
+     "n": 24,
+     "share_positive": 0.42
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.006,
+     "lo": 0.003,
+     "hi": 0.0091,
+     "n": 24,
+     "share_positive": 0.71
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0021,
+     "lo": -0.0011,
+     "hi": 0.0068,
+     "n": 24,
+     "share_positive": 0.58
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.0085,
+     "lo": 0.0046,
+     "hi": 0.0128,
+     "n": 24,
+     "share_positive": 0.83
+    }
+   },
+   "7": {
+    "persistence_median_nse": 0.499,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.1203,
+     "lo": 0.0162,
+     "hi": 0.2206,
+     "n": 24,
+     "share_positive": 0.75
+    },
+    "ridge_median_nse": 0.523,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.021,
+     "lo": -0.2275,
+     "hi": 0.1737,
+     "n": 24,
+     "share_positive": 0.75
+    },
+    "gbm_median_nse": 0.548,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": -0.0028,
+     "lo": -0.267,
+     "hi": 0.1611,
+     "n": 24,
+     "share_positive": 0.71
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": 0.066,
+     "lo": -0.0025,
+     "hi": 0.1997,
+     "n": 24,
+     "share_positive": 0.42
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.0729,
+     "lo": 0.0217,
+     "hi": 0.1238,
+     "n": 24,
+     "share_positive": 0.71
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0707,
+     "lo": -0.0045,
+     "hi": 0.2139,
+     "n": 24,
+     "share_positive": 0.58
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.0894,
+     "lo": 0.041,
+     "hi": 0.1404,
+     "n": 24,
+     "share_positive": 0.71
+    }
+   }
+  },
+  "west": {
+   "1": {
+    "persistence_median_nse": 0.956,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0423,
+     "lo": 0.0127,
+     "hi": 0.0846,
+     "n": 24,
+     "share_positive": 0.83
+    },
+    "ridge_median_nse": 0.952,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0348,
+     "lo": 0.0103,
+     "hi": 0.0685,
+     "n": 24,
+     "share_positive": 0.79
+    },
+    "gbm_median_nse": 0.957,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0322,
+     "lo": 0.0107,
+     "hi": 0.0572,
+     "n": 24,
+     "share_positive": 0.79
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": 0.0002,
+     "lo": -0.0011,
+     "hi": 0.0019,
+     "n": 24,
+     "share_positive": 0.21
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.0064,
+     "lo": -0.0021,
+     "hi": 0.0184,
+     "n": 24,
+     "share_positive": 0.29
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0169,
+     "lo": 0.0002,
+     "hi": 0.0431,
+     "n": 24,
+     "share_positive": 0.54
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.0062,
+     "lo": -0.0254,
+     "hi": 0.0372,
+     "n": 24,
+     "share_positive": 0.71
+    }
+   },
+   "7": {
+    "persistence_median_nse": 0.628,
+    "persistence_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0728,
+     "lo": -0.0052,
+     "hi": 0.16,
+     "n": 24,
+     "share_positive": 0.79
+    },
+    "ridge_median_nse": 0.679,
+    "ridge_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0427,
+     "lo": 0.0043,
+     "hi": 0.0804,
+     "n": 24,
+     "share_positive": 0.75
+    },
+    "gbm_median_nse": 0.705,
+    "gbm_frozen_drift_2020s_minus_2000_04": {
+     "mean": 0.0475,
+     "lo": 0.0004,
+     "hi": 0.0922,
+     "n": 24,
+     "share_positive": 0.75
+    },
+    "ridge_retrained_minus_frozen_2020s": {
+     "mean": 0.0057,
+     "lo": 0.0025,
+     "hi": 0.0089,
+     "n": 24,
+     "share_positive": 0.71
+    },
+    "ridge_frozen_minus_persistence": {
+     "mean": 0.0708,
+     "lo": 0.0215,
+     "hi": 0.1292,
+     "n": 24,
+     "share_positive": 0.67
+    },
+    "gbm_retrained_minus_frozen_2020s": {
+     "mean": 0.0268,
+     "lo": 0.0064,
+     "hi": 0.0509,
+     "n": 24,
+     "share_positive": 0.67
+    },
+    "gbm_frozen_minus_persistence": {
+     "mean": 0.0919,
+     "lo": 0.0399,
+     "hi": 0.1569,
+     "n": 24,
+     "share_positive": 0.88
+    }
+   }
+  }
+ }
+}
