@@ -29,7 +29,7 @@
 3. **The learned models matter at a week, not a day.** A day ahead, yesterday's flow is almost as good (NSE 0.93); a week ahead, boosting beats persistence by 0.115 NSE at 83% of gauges.
 4. **Mean flow barely moved.** Average log flow after 2010 differs from 1985-1999 by less than 0.04 in every region, with intervals spanning zero, which is consistent with the lack of decay.
 
-Five gauges have names that point to dams, canals or powerhouses (rule in `pooled.py`). Without them (67 gauges) every number above changes by less than 0.004, so they do not drive the result.
+Five gauges have names that point to dams, canals or powerhouses (rule in `pooled.py`). Without them (67 gauges) every number above changes by less than 0.005, so they do not drive the result.
 
 ## Limitations
 - Gauges are chosen by record length, not from a list of natural (reference) catchments.
