@@ -6,9 +6,9 @@ import numpy as np, pandas as pd
 REG = re.compile(r"CANAL|\bPH\b|POWERHOUSE|REGULATING|\bDAM\b|RESERVOIR|TOTAL FLOW", re.I)
 
 
-def load(root=Path("results")):
+def load(root=Path("results"), regions=("east", "central", "west")):
     res, sites = [], []
-    for reg in ("east", "central", "west"):
+    for reg in regions:
         r = pd.read_csv(root / reg / "site_year_scores.csv", dtype={"site": str}); r["region"] = reg
         s = pd.read_csv(root / reg / "sites_used.csv", dtype={"site_no": str}); s["region"] = reg
         res.append(r); sites.append(s)
