@@ -36,7 +36,7 @@ POWER = "https://power.larc.nasa.gov/api/temporal/daily/point"
 WX = ["p1", "p3", "p7", "p30", "t7", "snow30", "melt7"]
 
 
-def _get(url: str, params: dict, tries: int = 5) -> requests.Response:
+def _get(url: str, params: dict, tries: int = 8) -> requests.Response:
     for k in range(tries):
         try:
             r = requests.get(url, params=params, timeout=300)
@@ -48,7 +48,7 @@ def _get(url: str, params: dict, tries: int = 5) -> requests.Response:
             if k == tries - 1:
                 raise
             print(f"  retry {k + 1} after {e}", flush=True)
-            time.sleep(20 * (k + 1))
+            time.sleep(min(30 * (k + 1), 180))
     raise RuntimeError("unreachable")
 
 
@@ -280,7 +280,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = Path(a.out) / (a.region + ("_weather" if a.weather else ""))
     out.mkdir(parents=True, exist_ok=True)
-    sites = pd.concat([pick_sites(s, a.per_state, a.seed) for s in REGIONS[a.region]])
+    picked, skipped = [], []
+    for st in REGIONS[a.region]:
+        try:
+            picked.append(pick_sites(st, a.per_state, a.seed))
+        except requests.RequestException as e:      # the site catalogue for a large state can time out
+            print(f"  skipping {st}: {e}", flush=True)
+            skipped.append(st)
+    sites = pd.concat(picked)
     print(f"{len(sites)} gauges", flush=True)
     sites.to_csv(out / "sites.csv", index=False)
     flow = download(sites, Path("cache"))
@@ -293,7 +300,7 @@ def main(argv=None):
     res = run(flow, a.seed, weather)
     res.to_csv(out / "site_year_scores.csv", index=False)
     s = summarise(res, flow, seed=a.seed)
-    s["region"], s["states"] = a.region, REGIONS[a.region]
+    s["region"], s["states"], s["states_skipped"] = a.region, REGIONS[a.region], skipped
     (out / "summary.json").write_text(json.dumps(s, indent=1))
     print(json.dumps(s, indent=1))
 
