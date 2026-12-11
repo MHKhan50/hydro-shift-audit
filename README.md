@@ -27,6 +27,18 @@ Eight gauges per state in 24 states, with daily rain and temperature from NASA P
 - **A week ahead, the missing piece is the rain forecast.** Knowing the rain that will actually fall adds 0.18 NSE (positive at 92% of gauges); past weather adds only 0.013. Better rainfall forecasts, not retraining, are where the gain is.
 - Without the 11 gauges named after dams, canals or powerhouses (176 left), every number moves by less than 0.01.
 
+### Sensitivity: retraining on only the last 5 years
+Same 187 gauges, retraining window 5 years instead of 15, horizons 1, 3, 7 and 14 days (`notebooks/*_window5_cpu.ipynb`, `results_w5/pooled_summary.json`). Weather model, retrained minus frozen, all test years:
+
+| Horizon | 1 day | 3 days | 7 days | 14 days |
+|---|---|---|---|---|
+| 5-year retraining minus frozen | −0.001 (−0.004 to +0.002) | −0.010 (−0.014 to −0.006) | −0.018 (−0.024 to −0.011) | −0.023 (−0.032 to −0.012) |
+| Gauges where retraining helped | 30% | 18% | 18% | 21% |
+| Observed future rain minus past weather | +0.010 | +0.099 | +0.182 | +0.219 |
+
+- **Chasing recency hurts.** A model refitted every year on the last five years is worse than the one frozen on 1985-1999 at four of five gauges for forecasts of 3 days or more: fifteen old years beat five recent ones.
+- **The value of a rain forecast grows with the horizon**, from 0.01 NSE a day ahead to 0.22 two weeks ahead.
+
 ## First run: flow only, 72 gauges
 
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
