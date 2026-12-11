@@ -271,6 +271,7 @@ def _boot(x: pd.Series, rng, n_boot: int) -> dict:
 
 
 def main(argv=None):
+    global WINDOW, HORIZONS
     ap = argparse.ArgumentParser()
     ap.add_argument("--region", choices=list(REGIONS), required=True)
     ap.add_argument("--per-state", type=int, default=4)
@@ -280,7 +281,6 @@ def main(argv=None):
     ap.add_argument("--window", type=int, default=WINDOW, help="years in each retraining window")
     ap.add_argument("--horizons", type=int, nargs="+", default=list(HORIZONS))
     a = ap.parse_args(argv)
-    global WINDOW, HORIZONS
     WINDOW, HORIZONS = a.window, tuple(a.horizons)
     out = Path(a.out) / (a.region + ("_weather" if a.weather else ""))
     out.mkdir(parents=True, exist_ok=True)
