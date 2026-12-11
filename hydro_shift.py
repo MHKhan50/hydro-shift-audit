@@ -25,6 +25,8 @@ TEST_YEARS = list(range(2000, 2025))
 WINDOW = 15
 HORIZONS = (1, 7)
 LAGS = 7
+EARLY_END, LATE_START = 2004, 2020          # summary periods: first and last test years compared
+BASE_END, SHIFT_START = 1999, 2010          # flow-shift check: years before / after
 MODELS = ("persistence", "climatology", "ridge", "gbm")
 REGIONS = {
     "east": ["VA", "NC", "PA", "NY", "GA", "ME"],
@@ -240,8 +242,8 @@ def summarise(res: pd.DataFrame, flow: pd.DataFrame, n_boot: int = 2000, seed: i
     for h in HORIZONS:
         r = res[res.horizon == h]
         site_m = r.groupby(["scheme", "model", "site"]).nse.median().unstack("site")
-        early = r[r.year <= 2004].groupby(["scheme", "model", "site"]).nse.median().unstack("site")
-        late = r[r.year >= 2020].groupby(["scheme", "model", "site"]).nse.median().unstack("site")
+        early = r[r.year <= EARLY_END].groupby(["scheme", "model", "site"]).nse.median().unstack("site")
+        late = r[r.year >= LATE_START].groupby(["scheme", "model", "site"]).nse.median().unstack("site")
         hres = {}
         for key in site_m.index:
             name = f"{key[0]}_{key[1]}"
@@ -257,8 +259,8 @@ def summarise(res: pd.DataFrame, flow: pd.DataFrame, n_boot: int = 2000, seed: i
                 hres[f"{m}_minus_gbm"] = _boot((site_m.loc[("frozen", m)] - site_m.loc[("frozen", "gbm")]).reindex(sites), rng, n_boot)
         out["results"][str(h)] = hres
     lf = np.log1p(flow)
-    shift = (lf[lf.index.year >= 2010].mean() - lf[lf.index.year <= 1999].mean())
-    low = (lf[lf.index.year >= 2010].quantile(0.05) - lf[lf.index.year <= 1999].quantile(0.05))
+    shift = (lf[lf.index.year >= SHIFT_START].mean() - lf[lf.index.year <= BASE_END].mean())
+    low = (lf[lf.index.year >= SHIFT_START].quantile(0.05) - lf[lf.index.year <= BASE_END].quantile(0.05))
     out["flow_shift_log"] = {"mean": _boot(shift, rng, n_boot), "q05": _boot(low, rng, n_boot)}
     return out
 
