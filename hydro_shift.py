@@ -277,7 +277,11 @@ def main(argv=None):
     ap.add_argument("--out", default="results")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--weather", action="store_true", help="add NASA POWER rain and temperature")
+    ap.add_argument("--window", type=int, default=WINDOW, help="years in each retraining window")
+    ap.add_argument("--horizons", type=int, nargs="+", default=list(HORIZONS))
     a = ap.parse_args(argv)
+    global WINDOW, HORIZONS
+    WINDOW, HORIZONS = a.window, tuple(a.horizons)
     out = Path(a.out) / (a.region + ("_weather" if a.weather else ""))
     out.mkdir(parents=True, exist_ok=True)
     picked, skipped = [], []
@@ -301,6 +305,7 @@ def main(argv=None):
     res.to_csv(out / "site_year_scores.csv", index=False)
     s = summarise(res, flow, seed=a.seed)
     s["region"], s["states"], s["states_skipped"] = a.region, REGIONS[a.region], skipped
+    s["window"], s["horizons"] = WINDOW, list(HORIZONS)
     (out / "summary.json").write_text(json.dumps(s, indent=1))
     print(json.dumps(s, indent=1))
 
