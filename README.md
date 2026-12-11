@@ -2,7 +2,7 @@
 
 **Question.** A river-flow forecaster trained on the past is usually deployed for years without retraining. As rivers change, how much does it lose, and how much does yearly retraining win back?
 
-**Status:** first full run done (72 gauges, December 2026).
+**Status:** main run done (187 gauges with weather, December 2026).
 
 ## Design
 - **Data:** daily mean discharge (USGS NWIS, parameter 00060) for stream gauges with near-complete records from 1985 to 2024, four gauges per state in 18 states, run as three regions (east, central, west).
@@ -11,7 +11,24 @@
 - **Schemes:** *frozen*, trained once on 1985-1999 and used for every year from 2000 to 2024; *retrained*, refitted each year on the 15 years before it.
 - **Metric:** Nash-Sutcliffe efficiency on log flow per gauge and year; differences paired by gauge with 95% bootstrap intervals over gauges.
 
-## Results
+## Main run: rain and temperature, 187 gauges
+Eight gauges per state in 24 states, with daily rain and temperature from NASA POWER (`--weather --per-state 8`, notebooks `*_weather_x8_cpu.ipynb`). Four gauges the catalogue listed under the wrong state (two in Alberta, one in Arizona, one on the Canadian border) are left out, which leaves 187. Means of per-gauge differences with 95% bootstrap intervals; `results_x8/pooled_summary.json` (`python pooled_weather.py`).
+
+| | 1 day ahead | 7 days ahead |
+|---|---|---|
+| Median NSE: persistence / boosting / + past weather / + observed future rain | 0.894 / 0.906 / 0.928 / 0.937 | 0.416 / 0.505 / 0.528 / 0.742 |
+| Past weather minus flow-only boosting | +0.020 (+0.015 to +0.024) | +0.013 (+0.010 to +0.017) |
+| Observed future rain minus past weather (upper bound) | +0.010 (+0.008 to +0.013) | **+0.182 (+0.163 to +0.202)** |
+| Frozen weather model, 2020-24 minus 2000-04 | −0.010 (−0.034 to +0.011) | +0.028 (−0.038 to +0.091) |
+| Retrained minus frozen weather model, 2020-24 | +0.010 (+0.003 to +0.021) | +0.040 (+0.011 to +0.083) |
+
+- **Still no decay.** With weather inputs too, models frozen on 1985-1999 score as well in 2020-24 as in 2000-04.
+- **Retraining helps a little, at a minority of gauges.** The mean gain is positive but is positive at only 53-63% of gauges; the median gauge gains almost nothing.
+- **A week ahead, the missing piece is the rain forecast.** Knowing the rain that will actually fall adds 0.18 NSE (positive at 92% of gauges); past weather adds only 0.013. Better rainfall forecasts, not retraining, are where the gain is.
+- Without the 11 gauges named after dams, canals or powerhouses (176 left), every number moves by less than 0.01.
+
+## First run: flow only, 72 gauges
+
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
 
 | | 1 day ahead | 7 days ahead |
