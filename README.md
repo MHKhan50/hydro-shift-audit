@@ -67,6 +67,21 @@ Median NSE of the retrained models; gains are means over basins of paired differ
 3. **Skill drifted down slightly.** All models scored a little lower in 2010-2014 than in 1996-2000 (boosting at 1 day:
    -0.013 NSE), and mean log flow was lower after 2005 than before 1996 (-0.024, 95% CI -0.037 to -0.011).
 
+### CAMELS sensitivity: retraining on only the last 5 years
+
+Same 602 basins, each retrained model fitted on the 5 years before its test year instead of 15
+(`results_camels_w5/`, about 1 hour on a Kaggle CPU).
+
+| Horizon | Frozen (1981-95) | Retrained, 15 years | Retrained, 5 years | 5-year gain over frozen, 2010-14 [95% CI] (basins improved) |
+|---|---|---|---|---|
+| 1 day | 0.862 | 0.864 | 0.858 | +0.000 [-0.002, +0.003] (32%) |
+| 7 days | 0.423 | 0.426 | 0.413 | +0.032 [+0.005, +0.070] (45%) |
+| 14 days | 0.300 | 0.302 | 0.280 | +0.081 [+0.012, +0.178] (44%) |
+
+Median NSE of boosting (flow only). A 5-year window scored below both the frozen model and the 15-year window at every
+horizon, and improved fewer than half of the basins; its small positive mean comes from a minority of basins with large
+gains. As in the main run, a short window trades away more data than it gains in recency.
+
 ## First run: flow only, 72 gauges
 
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
