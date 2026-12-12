@@ -39,6 +39,34 @@ Same 187 gauges, retraining window 5 years instead of 15, horizons 1, 3, 7 and 1
 - **Chasing recency hurts.** A model refitted every year on the last five years is worse than the one frozen on 1985-1999 at four of five gauges for forecasts of 3 days or more: fifteen old years beat five recent ones.
 - **The value of a rain forecast grows with the horizon**, from 0.01 NSE a day ahead to 0.22 two weeks ahead.
 
+## CAMELS: 602 near-natural basins with basin-mean weather
+
+The same design on CAMELS v1.2 (Newman et al., 2015; Addor et al., 2017; CC BY 4.0): HCDN-2009 basins with little
+regulation, daily USGS flow and Daymet weather averaged over each basin, 1980-2014. 602 of 671 basins had flow on at
+least 90% of days. Frozen models trained on 1981-1995; retrained models refitted each test year on the 15 years before
+it; test years 1996-2014. `camels_study.py`, notebook `notebooks/hydro_camels_cpu.ipynb` (Kaggle CPU, about 3 hours;
+the archive is downloaded at run time and not stored). In `summary.json` the drift and retraining keys keep the main
+run's names (`..._2020s`, `..._2000_04`); here they mean 2010-2014 and 1996-2000.
+
+![Median NSE by horizon and the gains from retraining, past weather and observed rain](results_camels/camels.png)
+
+| Horizon | Persistence | Boosting | + past weather | + observed rain ahead | Retraining gain, 2010-14 [95% CI] (basins improved) |
+|---|---|---|---|---|---|
+| 1 day | 0.844 | 0.864 | 0.866 | 0.922 | +0.004 [+0.001, +0.007] (54%) |
+| 7 days | 0.238 | 0.426 | 0.434 | 0.711 | +0.042 [+0.018, +0.077] (55%) |
+| 14 days | 0.002 | 0.302 | 0.325 | 0.601 | +0.098 [+0.039, +0.183] (58%) |
+
+Median NSE of the retrained models; gains are means over basins of paired differences.
+
+1. **The main run's pattern holds in near-natural basins.** Knowing the rain in the forecast window is worth far more
+   than anything else: +0.06, +0.24 and +0.26 NSE at 1, 7 and 14 days (positive in 79-98% of basins). Past rain and
+   temperature add only +0.002 to +0.026.
+2. **Retraining helps on average but not in most places.** At 7 and 14 days the mean gain is real (+0.04, +0.10) but
+   it improves only 55-58% of basins; the median model is almost unchanged (0.423 vs 0.426 at 7 days). A few basins
+   gain a lot. With dams and diversions largely absent, this is change in climate and land, not in management.
+3. **Skill drifted down slightly.** All models scored a little lower in 2010-2014 than in 1996-2000 (boosting at 1 day:
+   -0.013 NSE), and mean log flow was lower after 2005 than before 1996 (-0.024, 95% CI -0.037 to -0.011).
+
 ## First run: flow only, 72 gauges
 
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
