@@ -23,7 +23,7 @@ Eight gauges per state in 24 states, with daily rain and temperature from NASA P
 | Retrained minus frozen weather model, 2020-24 | +0.010 (+0.003 to +0.021) | +0.040 (+0.011 to +0.083) |
 
 - **Still no decay.** With weather inputs too, models frozen on 1985-1999 score as well in 2020-24 as in 2000-04.
-- **Retraining helps a little, at a minority of gauges.** The mean gain is positive but is positive at only 53-63% of gauges; the median gauge gains almost nothing.
+- **Retraining helps a little, and at barely more than half of gauges.** The mean gain is positive but is positive at only 53-63% of gauges; the median gauge gains almost nothing.
 - **A week ahead, the missing piece is the rain forecast.** Knowing the rain that will actually fall adds 0.18 NSE (positive at 92% of gauges); past weather adds only 0.013. Better rainfall forecasts, not retraining, are where the gain is.
 - Without the 11 gauges named after dams, canals or powerhouses (176 left), every number moves by less than 0.01.
 
@@ -97,7 +97,7 @@ gains. As in the main run, a short window trades away more data than it gains in
 ![Median skill by year](results/skill_by_year.png)
 
 1. **Models frozen on 1985-1999 had not decayed by the 2020s.** Their skill in 2020-24 was no lower than in 2000-04 at either horizon; year-to-year swings (dry and wet years) are far larger than any trend.
-2. **Retraining every year gains little.** About 0.003 to 0.007 NSE a day ahead and 0.03 a week ahead, and the week-ahead gain comes from a minority of gauges (positive at 60% of them; mostly central and western rivers).
+2. **Retraining every year gains little.** About 0.003 to 0.007 NSE a day ahead and 0.03 a week ahead, and the week-ahead gain is concentrated in a subset of gauges (positive at 60% of them; mostly central and western rivers).
 3. **The learned models matter at a week, not a day.** A day ahead, yesterday's flow is almost as good (NSE 0.93); a week ahead, boosting beats persistence by 0.115 NSE at 83% of gauges.
 4. **Mean flow barely moved.** Average log flow after 2010 differs from 1985-1999 by less than 0.04 in every region, with intervals spanning zero, which is consistent with the lack of decay.
 
