@@ -85,8 +85,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results_camels"); ap.add_argument("--cache", default="camels_cache")
     ap.add_argument("--max-sites", type=int, default=None)
+    ap.add_argument("--window", type=int, default=15, help="years in each retraining window")
     a = ap.parse_args(argv); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    configure()
+    configure(); hs.WINDOW = a.window
     flow, weather = load(download(Path(a.cache)), a.max_sites)
     res = hs.run(flow, weather=weather)
     res.to_csv(out / "site_year_scores.csv.gz", index=False)
