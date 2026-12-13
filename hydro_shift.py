@@ -28,6 +28,7 @@ LAGS = 7
 EARLY_END, LATE_START = 2004, 2020          # summary periods: first and last test years compared
 BASE_END, SHIFT_START = 1999, 2010          # flow-shift check: years before / after
 MODELS = ("persistence", "climatology", "ridge", "gbm")
+GBM_PARAMS = {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 31}   # one fixed setting; see camels_study --gbm
 REGIONS = {
     "east": ["VA", "NC", "PA", "NY", "GA", "ME"],
     "central": ["OH", "WI", "MN", "IA", "MO", "TX"],
@@ -196,8 +197,7 @@ def fit_predict(train: pd.DataFrame, test: pd.DataFrame, seed: int) -> dict:
     if "p1" in train:
         specs.update({"gbm_wx": XCOLS + WX, "gbm_wx_oracle": XCOLS + WX + ["pfut"]})
     for name, cols in specs.items():
-        gbm = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
-                                            random_state=seed, early_stopping=False)
+        gbm = HistGradientBoostingRegressor(**GBM_PARAMS, random_state=seed, early_stopping=False)
         pred[name] = gbm.fit(tr[cols].to_numpy(), y).predict(te[cols].to_numpy()) * sd + mu
     return pred
 
@@ -216,7 +216,8 @@ def score(test: pd.DataFrame, pred: dict, scheme: str, h: int) -> list[dict]:
         for m in pred:
             sim = pred[m][idx]
             rows.append({"site": s, "year": int(yr), "horizon": h, "scheme": scheme, "model": m,
-                         "nse": nse(obs, sim), "mae": float(np.nanmean(np.abs(obs - sim)))})
+                         "nse": nse(obs, sim), "nse_raw": nse(np.expm1(obs), np.expm1(sim)),
+                         "mae": float(np.nanmean(np.abs(obs - sim)))})
     return rows
 
 

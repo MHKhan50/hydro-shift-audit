@@ -25,6 +25,9 @@ ARCHIVE = "basin_timeseries_v1p2_metForcing_obsFlow.zip"
 FLOW_RX = re.compile(r"usgs_streamflow/\d+/(\d{8})_streamflow_qc\.txt$")
 WX_RX = re.compile(r"basin_mean_forcing/daymet/\d+/(\d{8})_lump_cida_forcing_leap\.txt$")
 CFS_TO_M3S = 0.0283168
+GBM = {"default": {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 31},
+       "small": {"max_iter": 150, "learning_rate": 0.05, "max_leaf_nodes": 15},
+       "large": {"max_iter": 600, "learning_rate": 0.05, "max_leaf_nodes": 63}}
 
 
 def download(cache: Path) -> Path:
@@ -86,14 +89,17 @@ def main(argv=None):
     ap.add_argument("--out", default="results_camels"); ap.add_argument("--cache", default="camels_cache")
     ap.add_argument("--max-sites", type=int, default=None)
     ap.add_argument("--window", type=int, default=15, help="years in each retraining window")
+    ap.add_argument("--gbm", choices=list(GBM), default="default", help="boosting size (sensitivity to the one fixed setting)")
+    ap.add_argument("--metric", choices=["nse", "nse_raw"], default="nse",
+                    help="summarise NSE on log flow (default) or on flow itself, which weights peaks")
     a = ap.parse_args(argv); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    configure(); hs.WINDOW = a.window
+    configure(); hs.WINDOW = a.window; hs.GBM_PARAMS = dict(GBM[a.gbm])
     flow, weather = load(download(Path(a.cache)), a.max_sites)
     res = hs.run(flow, weather=weather)
     res.to_csv(out / "site_year_scores.csv.gz", index=False)
-    s = hs.summarise(res, flow)
+    s = hs.summarise(res.assign(nse=res[a.metric]), flow)
     s.update({"data": "CAMELS v1.2 (Daymet basin means, USGS streamflow)", "frozen_train": list(hs.FROZEN_TRAIN),
-              "test_years": [hs.TEST_YEARS[0], hs.TEST_YEARS[-1]], "window": hs.WINDOW, "horizons": list(hs.HORIZONS)})
+              "test_years": [hs.TEST_YEARS[0], hs.TEST_YEARS[-1]], "window": hs.WINDOW, "gbm": a.gbm, "metric": a.metric, "horizons": list(hs.HORIZONS)})
     (out / "summary.json").write_text(json.dumps(s, indent=1))
     print(json.dumps({h: {k: round(v["median_nse"], 3) for k, v in r.items() if "median_nse" in v}
                       for h, r in s["results"].items()}, indent=1))
