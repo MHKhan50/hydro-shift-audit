@@ -84,6 +84,35 @@ Median NSE of boosting (flow only). A 5-year window scored below both the frozen
 horizon, and improved fewer than half of the basins; its small positive mean comes from a minority of basins with large
 gains. As in the main run, a short window trades away more data than it gains in recency.
 
+### CAMELS sensitivity: window length, boosting size and a peak-weighted score
+
+Four more runs on the same 602 basins, each changing one thing (`results_camels_w10/`, `results_camels_gbm_small/`,
+`results_camels_gbm_large/`, `results_camels_raw/`; notebooks `notebooks/hydro_camels_{w10,gbm_small,gbm_large,peakflow}_cpu.ipynb`;
+figure by `python camels_sensitivity_figure.py`). Small boosting: 150 trees, 15 leaves; default: 300 trees, 31 leaves;
+large: 600 trees, 63 leaves. "NSE on flow" scores the same forecasts on flow itself instead of log flow, which gives
+floods far more weight.
+
+![Retraining gain under each sensitivity setting](results_camels/camels_sensitivity.png)
+
+| Setting | Boosting median NSE, retrained (1 / 7 / 14 days) | Retraining gain, 2010-14 [95% CI]: 7 days | 14 days | Basins improved (7 / 14 days) |
+|---|---|---|---|---|
+| 15-year window, default (main) | 0.864 / 0.426 / 0.302 | +0.042 [+0.018, +0.077] | +0.098 [+0.039, +0.183] | 55% / 58% |
+| 10-year window | 0.861 / 0.422 / 0.290 | +0.043 [+0.015, +0.083] | +0.099 [+0.032, +0.198] | 49% / 47% |
+| 5-year window | 0.858 / 0.413 / 0.280 | +0.032 [+0.005, +0.070] | +0.081 [+0.012, +0.178] | 45% / 44% |
+| Small boosting | 0.863 / 0.425 / 0.302 | +0.060 [+0.026, +0.108] | +0.119 [+0.048, +0.220] | 59% / 58% |
+| Large boosting | 0.865 / 0.424 / 0.302 | +0.030 [+0.011, +0.056] | +0.074 [+0.026, +0.142] | 54% / 57% |
+| NSE on flow (peaks) | 0.611 / 0.098 / 0.051 | +0.037 [+0.013, +0.072] | +0.088 [+0.029, +0.174] | 49% / 54% |
+
+4. **The conclusions do not rest on one setting.** Under every window length, model size and score, retraining gives a
+   small positive mean gain at 7 and 14 days that improves only about half of the basins, and the median model barely
+   moves. Boosting size changes the size of the gain (larger models gain less from retraining) but not its sign or spread.
+5. **Shorter windows are worse, not better.** 10 years matches 15 on the mean but improves fewer basins (47-49%), and
+   5 years is below both. There is no window at which recency beats data.
+6. **Floods are much harder, and rain ahead still matters most.** Scored on flow itself, median NSE falls to 0.61, 0.10
+   and 0.05 at 1, 7 and 14 days (persistence: 0.52, -0.47, -0.64), and the observed-rain model reaches only 0.72, 0.38
+   and 0.27. The retraining gain is about the same as on log flow (+0.04, +0.09), so the low-flow weighting of log NSE
+   did not hide a larger or smaller effect of drift on peaks.
+
 ## First run: flow only, 72 gauges
 
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
@@ -108,8 +137,10 @@ Five gauges have names that point to dams, canals or powerhouses (rule in `poole
 ## Limitations
 - Gauges are chosen by record length, not from a list of natural (reference) catchments.
 - Inputs are past flow and season only; no rain, snow or temperature, which is where real forecasters gain most.
-- Fifteen-year training windows and one gradient-boosting setting; no tuning.
-- NSE on log flow weights low flows; peak-flow skill could behave differently.
+- Boosting is not tuned per basin; on CAMELS three sizes (150-600 trees) and windows of 5, 10 and 15 years were checked
+  and gave the same conclusions.
+- Scores are NSE on log flow; on CAMELS the same comparison on flow itself (which weights floods) agreed, but no
+  flood-event or threshold scores were computed.
 
 ## Run
 ```bash
