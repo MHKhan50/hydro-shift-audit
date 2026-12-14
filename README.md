@@ -110,7 +110,7 @@ floods far more weight.
    5 years is below both. There is no window at which recency beats data.
 6. **Floods are much harder, and rain ahead still matters most.** Scored on flow itself, median NSE falls to 0.61, 0.10
    and 0.05 at 1, 7 and 14 days (persistence: 0.52, -0.47, -0.64), and the observed-rain model reaches only 0.72, 0.38
-   and 0.27. The retraining gain is about the same as on log flow (+0.04, +0.09), so the low-flow weighting of log NSE
+   and 0.26. The retraining gain is about the same as on log flow (+0.04, +0.09), so the low-flow weighting of log NSE
    did not hide a larger or smaller effect of drift on peaks.
 
 ## First run: flow only, 72 gauges
@@ -136,7 +136,8 @@ Five gauges have names that point to dams, canals or powerhouses (rule in `poole
 
 ## Limitations
 - Gauges are chosen by record length, not from a list of natural (reference) catchments.
-- Inputs are past flow and season only; no rain, snow or temperature, which is where real forecasters gain most.
+- Weather is observed (NASA POWER at the gauge, Daymet basin means in CAMELS); the observed-rain model bounds, but does
+  not measure, the value of a real rainfall forecast.
 - Boosting is not tuned per basin; on CAMELS three sizes (150-600 trees) and windows of 5, 10 and 15 years were checked
   and gave the same conclusions.
 - Scores are NSE on log flow; on CAMELS the same comparison on flow itself (which weights floods) agreed, but no

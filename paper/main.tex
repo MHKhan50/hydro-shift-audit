@@ -1,0 +1,303 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Retrain or Wait for Rain? Frozen and Yearly Retrained Streamflow Forecasts at 187 USGS Gauges and 602 CAMELS Basins},pdfauthor={Muzammal Hussain}}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[section]{placeins}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{Retrain or Wait for Rain?\\Frozen and Yearly Retrained Streamflow Forecasts\\at 187 USGS Gauges and 602 CAMELS Basins}}
+\author{Muzammal Hussain\\
+\small Independent researcher, Glasgow, United Kingdom\\
+\small \href{mailto:muzammal@masmatixinnovations.co.uk}{muzammal@masmatixinnovations.co.uk}\\
+\small ORCID: \href{https://orcid.org/0009-0001-2570-5686}{0009-0001-2570-5686}}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Machine-learning river-flow forecasters are trained on the past and then used for years while climate and land use
+change. We asked how much skill such a model loses over two decades and how much yearly retraining wins back,
+compared with better inputs. Daily flow 1 to 14 days ahead was forecast at 187 USGS gauges in 24 US states
+(2000--2024) and at 602 near-natural CAMELS basins (1996--2014) with persistence, climatology, ridge regression and
+gradient boosting, with and without past rain and temperature. A model frozen on 15 early years was compared, year
+by year, with the same model refitted each year on the 15 years before it, using Nash--Sutcliffe efficiency (NSE) on
+log flow and bootstrap intervals over sites. At the USGS gauges frozen models did not measurably decay over two
+decades. In CAMELS every model, persistence included, scored lower in 2010--2014 than in 1996--2000, and frozen
+boosting fell somewhat further, but the median basin's skill was unchanged and dry and wet years moved median NSE by
+up to 0.3. Retraining gave small mean gains (CAMELS: +0.004, +0.042 and +0.098 NSE at 1, 7 and 14 days) that improved only
+54--60\% of sites; a tenth of the basins accounted for almost all of the mean gain. Knowing the rain that actually
+fell in the forecast window was worth far more (+0.06, +0.24 and +0.26 NSE), and past weather little
+(+0.002 to +0.026). Retraining on only the last five years was worse than not retraining at most sites. These results
+held for 5-, 10- and 15-year windows, three boosting sizes and NSE on raw flow, which weights floods. For short-range
+data-driven forecasts at these sites, effort is better spent on rainfall forecasts than on frequent retraining, and
+retraining should be judged per site, not by its average.
+\end{abstract}
+
+\section{Introduction}
+
+Streamflow forecasts a day to two weeks ahead inform flood warning, reservoir operation and water allocation. Data-driven
+models now match or beat conceptual hydrological models on large samples of catchments \citep{kratzert2018rainfall,kratzert2019towards}.
+Once trained, such a model is usually deployed for years. The climate it was trained on is changing, and the old
+assumption that hydrological statistics are stationary no longer holds \citep{milly2008stationarity}. In machine
+learning terms the forecaster faces concept drift \citep{gama2014survey}, and the textbook answer is to retrain on
+recent data. Retraining has costs: each refit must be checked, and a model that changes every year is harder to
+trust and to explain to users.
+
+This paper asks three practical questions. First, does a forecaster trained on one period lose skill when used for
+the next 15 to 25 years? Second, how much does retraining every year win back, and is the gain shared by most sites
+or concentrated in a few? Third, how does that gain compare with improving the inputs, in particular with knowing the
+rain that will fall during the forecast window? We answer them with the same design on two independent samples: 187
+gauges chosen by record length across 24 US states with point weather, and the 602 CAMELS basins with little human
+regulation and basin-mean weather \citep{newman2015development,addor2017camels}. The design is deliberately simple
+(one model per scheme across all sites, standard features, fixed settings) so that the comparison between frozen and
+retrained models is clean; Section~\ref{sec:sens} tests how much the conclusions depend on those choices.
+
+\section{Data}
+
+\textbf{USGS gauges.} Daily mean discharge (parameter 00060) from the USGS National Water Information System for
+stream gauges whose daily record covers 1985--2024 with at least 97\% of days present. Eight gauges per state were
+drawn at random, with a fixed seed, in 24 states grouped into four regions (east, central, west and south). Four gauges that the
+catalogue placed outside their state were removed, leaving 187. Daily precipitation and mean temperature at each
+gauge's coordinates came from NASA POWER \citep{nasapower}. Gauges were not filtered for regulation; 11 whose names
+indicate dams, canals or powerhouses were used for a sensitivity check. A first run of 72 gauges in 18 states without
+weather inputs is reported briefly for comparison.
+
+\textbf{CAMELS.} CAMELS v1.2 provides daily USGS flow and Daymet weather averaged over each basin for 671 basins of
+the Hydro-Climatic Data Network (HCDN-2009), chosen for minimal human disturbance, for 1980--2014
+\citep{newman2015development,addor2017camels}. We kept the 602 basins with flow on at least 90\% of days.
+
+\section{Methods}
+
+\textbf{Task and features.} The target is log(1 + flow) $h$ days ahead ($h$ = 1, 7 and 14; 3 days also for the USGS
+gauges). Features known on the forecast day are the last seven daily log flows, the 30-day mean log flow and the
+day of year of the target (as sine and cosine). The weather model adds rain on the day and summed over 3, 7 and 30
+days, the 7-day mean temperature, a snow-store proxy (precipitation on days below freezing over 30 days) and a melt
+proxy (degree-days above zero over 7 days). An \emph{oracle} model also receives the rain that actually fell during
+the forecast window; it is an upper bound on what a perfect rainfall forecast could add, not a usable forecaster.
+
+\textbf{Models.} Persistence (today's flow), day-of-year climatology, ridge regression and gradient boosting
+(histogram-based, 300 trees, learning rate 0.05, 31 leaves; scikit-learn \citep{pedregosa2011scikit}). Each model is
+fitted once across all sites, with flow standardised per site from the training years only.
+
+\textbf{Schemes.} The \emph{frozen} scheme trains once on the first 15 years (1985--1999 for USGS, 1981--1995 for
+CAMELS) and is used for every test year (2000--2024 and 1996--2014). The \emph{retrained} scheme refits the model
+before each test year on the 15 years just before it. Sensitivity runs use 5- and 10-year windows.
+
+\textbf{Scores and intervals.} Skill is the Nash--Sutcliffe efficiency \citep{nash1970river} per site and test year,
+computed on log flow, which weights low and medium flows \citep{pushpalatha2012review}; a sensitivity run scores
+the same forecasts on flow itself. Drift is the change in a site's median NSE between the first and last five test
+years. Gains are paired differences per site (for retraining, between the two schemes' median NSE over the last five
+test years), averaged over sites, with 95\% intervals from 2,000 bootstrap resamples of sites. We also report the
+share of sites with a positive difference, because a mean can hide a gain that only a few sites receive.
+
+\section{Results}
+
+\subsection{Decay was small and confined to a minority of basins}
+
+At the USGS gauges, the frozen weather model scored $-0.010$ NSE (95\% CI $-0.034$ to $+0.011$) lower one day ahead
+in 2020--2024 than in 2000--2004, and $+0.028$ ($-0.038$ to $+0.091$) a week ahead: no measurable decay after
+two decades. In CAMELS, mean log flow after 2005 was lower than before 1996 ($-0.024$, 95\% CI $-0.037$ to $-0.011$),
+and every model scored lower in 2010--2014 than in 1996--2000, including persistence, which learns nothing
+($-0.016$, $-0.058$ and $-0.053$ NSE at 1, 7 and 14 days). Part of the drop is therefore that the later years were
+harder to forecast, not that the models aged. Frozen boosting fell further than persistence a week or two ahead
+($-0.088$, $-0.136$ to $-0.048$, and $-0.161$, $-0.284$ to $-0.069$), and further than retrained boosting
+($-0.049$ and $-0.069$), which is the decay that retraining recovers. These are means over basins; the median basin
+hardly moved. Median NSE of frozen and retrained boosting is almost indistinguishable in every test year, and both
+swing far more between wet and dry years (a week ahead, from 0.27 in 2004 to 0.56 in 1998) than over the period
+(Figure~\ref{fig:year}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_skill_by_year.pdf}
+\caption{Median NSE over the 602 CAMELS basins by test year. The frozen (trained on 1981--1995) and yearly retrained
+boosting models nearly coincide; differences between wet and dry years are far larger than any trend.}
+\label{fig:year}
+\end{figure}
+
+\subsection{Retraining gave small gains that most sites did not share}
+
+Table~\ref{tab:main} summarises both samples. Retraining raised mean NSE by +0.010 one day and +0.040 a week ahead at
+the USGS gauges (weather model, 2020--2024), and by +0.004, +0.042 and +0.098 at 1, 7 and 14 days in CAMELS
+(boosting, 2010--2014). The intervals exclude zero, but the gain was positive at only 56--60\% of USGS gauges and
+54--58\% of CAMELS basins, and the median retrained model barely moved (CAMELS, 7 days: 0.426 against 0.423 frozen).
+Figure~\ref{fig:basins} shows why. Ranked by gain, 82--90\% of basins sit within $\pm0.05$ NSE of zero; a tail of 31 basins (7 days) to
+46 basins (14 days) gains more than 0.1 NSE, some more than 1. The 60 basins with the largest gains (10\%) account for the entire mean gain
+at 7 and 14 days; the other 90\% net to about zero.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Main results. Median NSE on log flow; gains are means of per-site paired differences with 95\% bootstrap
+intervals and the share of sites with a positive difference. USGS: weather model, retraining gain in 2020--2024.
+CAMELS: boosting without weather, retraining gain in 2010--2014; the rain gain is relative to flow-only boosting.}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+& & 1 day & 7 days & 14 days \\
+\midrule
+USGS (187) & Median NSE: persistence / boosting + weather & 0.894 / 0.928 & 0.416 / 0.528 & -- \\
+& Past weather gain & +0.020 [+0.015, +0.024] & +0.013 [+0.010, +0.017] & -- \\
+& Observed rain ahead, over past weather & +0.010 [+0.008, +0.013] & +0.182 [+0.163, +0.202] & -- \\
+& Retraining gain (sites improved) & +0.010 [+0.003, +0.021] (60\%) & +0.040 [+0.011, +0.083] (56\%) & -- \\
+\midrule
+CAMELS (602) & Median NSE: persistence / boosting & 0.844 / 0.864 & 0.238 / 0.426 & 0.002 / 0.302 \\
+& Past weather gain & +0.002 [+0.000, +0.003] & +0.014 [+0.010, +0.017] & +0.026 [+0.014, +0.035] \\
+& Observed rain ahead, over boosting & +0.061 [+0.054, +0.068] & +0.239 [+0.226, +0.252] & +0.262 [+0.248, +0.276] \\
+& Retraining gain (sites improved) & +0.004 [+0.001, +0.007] (54\%) & +0.042 [+0.018, +0.077] (55\%) & +0.098 [+0.039, +0.183] (58\%) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{fig_basin_gains.pdf}
+\caption{Retraining gain per CAMELS basin (median NSE of the retrained minus the frozen boosting model over
+2010--2014), basins ranked by gain. Most basins gain nothing; a small tail gains a lot. The axis is cut at 1.0.}
+\label{fig:basins}
+\end{figure}
+
+\subsection{Rain in the forecast window mattered far more than retraining}
+
+Past rain and temperature improved the forecasts only a little: +0.020 and +0.013 NSE at the USGS gauges and
++0.002 to +0.026 in CAMELS, where the flow lags already carry most of the catchment's wetness. The rain that actually
+fell during the forecast window was worth an order of magnitude more a week or two ahead (Figure~\ref{fig:inputs}):
++0.18 NSE over the weather model at the USGS gauges (positive at 92\% of them), and +0.24 and +0.26 over flow-only
+boosting in CAMELS (positive at 95\% and 98\% of basins). At the USGS gauges its value grew with the horizon,
+from +0.010 one day ahead to +0.099, +0.182 and +0.219 at 3, 7 and 14 days. This oracle is an upper bound, because
+real rainfall forecasts are uncertain, but even a fraction of it exceeds the gain from retraining at every horizon.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_inputs.pdf}
+\caption{Mean NSE gain over sites (95\% bootstrap intervals) from past weather, from observed rain in the forecast
+window, and from yearly retraining. Left: 187 USGS gauges (rain gain measured over the weather model). Right: 602
+CAMELS basins (rain gain measured over flow-only boosting).}
+\label{fig:inputs}
+\end{figure}
+
+\subsection{Shorter retraining windows were worse}
+
+If change were the problem, a short window of recent years should help. It did not. At the USGS gauges a model
+refitted each year on the last five years scored below the frozen model over all test years at every horizon
+($-0.001$, $-0.010$, $-0.018$ and $-0.023$ NSE at 1, 3, 7 and 14 days, the last three with intervals below zero) and
+was better at only 18--30\% of gauges. In CAMELS the 5-year window had the lowest median NSE of the three schemes
+at every horizon (7 days: 0.413 against 0.423 frozen and 0.426 retrained on 15 years) and improved fewer than half of
+the basins (44--45\% at 7 and 14 days). Fifteen older years beat five recent ones.
+
+\subsection{Sensitivity to window, model size and score}
+\label{sec:sens}
+
+Four further CAMELS runs changed one setting each (Table~\ref{tab:sens}, Figure~\ref{fig:sens}). A 10-year window
+gave the same mean gain as 15 years but improved fewer basins (47--49\%). Smaller boosting (150 trees, 15 leaves)
+gained more from retraining and larger boosting (600 trees, 63 leaves) less, with almost identical median skill, so
+the size of the gain depends on the model but its sign and spread do not. Scoring the same forecasts on raw flow,
+which weights floods, lowered skill sharply but left the retraining gain about the same (+0.037 and +0.088 at 7 and
+14 days). Removing the 11 USGS gauges whose names indicate regulation changed every USGS result by less than 0.01.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{CAMELS sensitivity. Median NSE of retrained boosting; retraining gain over the frozen model in 2010--2014
+with 95\% bootstrap intervals; share of basins improved at 7 / 14 days.}
+\label{tab:sens}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Setting & Median NSE (1 / 7 / 14 days) & Gain, 7 days & Gain, 14 days & Improved \\
+\midrule
+15-year window, default (main) & 0.864 / 0.426 / 0.302 & +0.042 [+0.018, +0.077] & +0.098 [+0.039, +0.183] & 55\% / 58\% \\
+10-year window & 0.861 / 0.422 / 0.290 & +0.043 [+0.015, +0.083] & +0.099 [+0.032, +0.198] & 49\% / 47\% \\
+5-year window & 0.858 / 0.413 / 0.280 & +0.032 [+0.005, +0.070] & +0.081 [+0.012, +0.178] & 45\% / 44\% \\
+Small boosting & 0.863 / 0.425 / 0.302 & +0.060 [+0.026, +0.108] & +0.119 [+0.048, +0.220] & 59\% / 58\% \\
+Large boosting & 0.865 / 0.424 / 0.302 & +0.030 [+0.011, +0.056] & +0.074 [+0.026, +0.142] & 54\% / 57\% \\
+NSE on raw flow & 0.611 / 0.098 / 0.051 & +0.037 [+0.013, +0.072] & +0.088 [+0.029, +0.174] & 49\% / 54\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_sensitivity.pdf}
+\caption{Retraining gain in CAMELS (2010--2014, mean over 602 basins, 95\% bootstrap intervals) for three window
+lengths (left) and for three boosting sizes and NSE on raw flow (right).}
+\label{fig:sens}
+\end{figure}
+
+\subsection{Floods are harder, and the ranking of inputs is the same}
+
+On raw flow, median NSE fell to 0.61, 0.10 and 0.05 at 1, 7 and 14 days for retrained boosting, and persistence
+went negative beyond a day ($-0.47$ and $-0.64$). The observed-rain model reached 0.72, 0.38 and 0.26
+(Figure~\ref{fig:floods}). The order of the inputs was unchanged: rain in the forecast window first, past weather a
+distant second, retraining small.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_floods.pdf}
+\caption{Median NSE over the 602 CAMELS basins on log flow (left) and on raw flow (right), retrained models; persistence
+is the same under both schemes.}
+\label{fig:floods}
+\end{figure}
+
+\section{Discussion}
+
+Over 15 to 25 years, the change in these rivers was real but small next to the variability that a forecaster already
+has to handle, and for most sites a model trained on 15 years of that variability carried over; the decay that did
+occur was concentrated in the same minority of basins that gained from retraining. This matches the view that
+large, diverse training sets generalise across conditions better than local recent ones \citep{kratzert2019towards}:
+the short-window results show that recency is not worth the lost years. Retraining is still cheap insurance for the
+minority of sites that change, but its average gain is a poor guide to a given site. Because the gain is concentrated
+in about one basin in ten, an operator would do better to monitor per-site skill and refit where it falls than to
+refit everywhere on a calendar.
+
+The largest lever by far is the rain in the forecast window. A perfect forecast of it added 0.18 to 0.26 NSE a week
+or two ahead, against 0.04 to 0.10 for retraining. Real numerical weather predictions capture only part of this, and
+their value would need to be measured directly, but the bound says where the room for improvement is.
+
+\section{Limitations}
+
+The USGS gauges were chosen by record length, not as reference catchments, and their weather is a point value at the
+gauge rather than a basin mean; CAMELS addresses both but ends in 2014. Models are simple and not tuned per site; a
+recurrent network trained on many basins could drift differently. The oracle uses observed rain, so it bounds rather
+than measures the value of real rainfall forecasts. Scores are NSE on log flow with a check on raw flow; no
+flood-event, threshold or Kling--Gupta scores \citep{gupta2009decomposition} were computed. The test periods
+(2000--2024 and 1996--2014) are a few decades; slower changes could matter over longer deployments.
+
+\section{Conclusion}
+
+Data-driven streamflow forecasters frozen on 15 years did not measurably decay over the next two decades at 187 USGS
+gauges, and in 602 CAMELS basins they decayed only modestly and mostly in a minority of basins. Retraining every year gave small mean gains that most sites did not share, and a short
+recent window was worse than none. Knowing the rain in the forecast window was worth several times more. For
+forecasts of up to two weeks at these sites, better rainfall inputs and per-site monitoring are a better use of
+effort than routine retraining.
+
+\section*{Code and data availability}
+
+Code, notebooks and summary results are at \url{https://github.com/MHKhan50/hydro-shift-audit} (archived release:
+\href{https://doi.org/10.5281/zenodo.25127353}{10.5281/zenodo.25127353}). USGS data are public domain; NASA POWER
+data are freely available; CAMELS is released under CC BY 4.0 and is downloaded at run time, not stored.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
