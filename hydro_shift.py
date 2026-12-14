@@ -6,6 +6,7 @@ fifteen years just before it. Baselines: persistence and day-of-year climatology
 """
 from __future__ import annotations
 
+import zlib
 import argparse
 import io
 import json
@@ -28,6 +29,7 @@ LAGS = 7
 EARLY_END, LATE_START = 2004, 2020          # summary periods: first and last test years compared
 BASE_END, SHIFT_START = 1999, 2010          # flow-shift check: years before / after
 MODELS = ("persistence", "climatology", "ridge", "gbm")
+RAIN_NOISE = 0.0   # log-normal error on the observed future rain (0 = perfect rain forecast)
 GBM_PARAMS = {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 31}   # one fixed setting; see camels_study --gbm
 REGIONS = {
     "east": ["VA", "NC", "PA", "NY", "GA", "ME"],
@@ -159,6 +161,9 @@ def features(flow: pd.DataFrame, h: int, weather: dict | None = None) -> pd.Data
             d["snow30"] = p.where(t < 0, 0.0).rolling(30).sum()
             d["melt7"] = t.clip(lower=0).rolling(7).sum()
             d["pfut"] = p[::-1].rolling(h).sum()[::-1].shift(-1)
+            if RAIN_NOISE > 0:  # imperfect rain forecast: multiplicative log-normal error, mean preserved
+                rng = np.random.default_rng(zlib.crc32(f"{s}|{h}".encode()))
+                d["pfut"] = d["pfut"] * np.exp(rng.normal(-RAIN_NOISE**2 / 2, RAIN_NOISE, len(d)))
         d["target"] = y.shift(-h)
         when = y.index + pd.Timedelta(days=h)
         d["site"], d["year"], d["doy"] = s, when.year, np.minimum(when.dayofyear, 365)
@@ -202,6 +207,16 @@ def fit_predict(train: pd.DataFrame, test: pd.DataFrame, seed: int) -> dict:
     return pred
 
 
+def kge(obs: np.ndarray, sim: np.ndarray) -> float:
+    """Kling-Gupta efficiency (Gupta et al. 2009): correlation, variability ratio and bias ratio."""
+    ok = np.isfinite(sim)
+    obs, sim = obs[ok], sim[ok]
+    if len(obs) <= 200 or obs.std() == 0 or obs.mean() == 0 or sim.std() == 0:
+        return np.nan
+    r = np.corrcoef(obs, sim)[0, 1]
+    return float(1 - np.sqrt((r - 1) ** 2 + (sim.std() / obs.std() - 1) ** 2 + (sim.mean() / obs.mean() - 1) ** 2))
+
+
 def nse(obs: np.ndarray, sim: np.ndarray) -> float:
     ok = np.isfinite(sim)
     obs, sim = obs[ok], sim[ok]
@@ -216,7 +231,7 @@ def score(test: pd.DataFrame, pred: dict, scheme: str, h: int) -> list[dict]:
         for m in pred:
             sim = pred[m][idx]
             rows.append({"site": s, "year": int(yr), "horizon": h, "scheme": scheme, "model": m,
-                         "nse": nse(obs, sim), "nse_raw": nse(np.expm1(obs), np.expm1(sim)),
+                         "nse": nse(obs, sim), "nse_raw": nse(np.expm1(obs), np.expm1(sim)), "kge": kge(obs, sim),
                          "mae": float(np.nanmean(np.abs(obs - sim)))})
     return rows
 
