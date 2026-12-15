@@ -95,5 +95,27 @@ def floods():
     fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(OUT / "fig_floods.pdf")
 
 
+def rain_noise(out=OUT / "fig_rain_noise.pdf"):
+    runs = [(0.0, "results_camels"), (0.5, "results_camels_rain05"), (1.0, "results_camels_rain10"), (2.0, "results_camels_rain20")]
+    R = [(sd, json.load(open(f"{d}/summary.json"))["results"]) for sd, d in runs]
+    fig, ax = plt.subplots(figsize=(6.6, 3.6))
+    for h, col in (("1", G), ("7", B), ("14", Y)):
+        x = [sd for sd, _ in R]
+        v = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["mean"] for _, r in R])
+        lo = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["lo"] for _, r in R]); hi = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["hi"] for _, r in R])
+        lab = f"{h} day{'s' if h != '1' else ''}"
+        ax.plot(x, v, "o-", color=col, lw=1.8, label=f"rain forecast, {lab}")
+        ax.fill_between(x, lo, hi, color=col, alpha=.25, lw=0)
+        ax.axhline(S[h]["gbm_retrained_minus_frozen_2020s"]["mean"], color=col, ls="--", lw=1.2, label=f"yearly retraining, {lab}")
+    ax.set_xticks([0, .5, 1, 2], ["perfect\n(0)", "0.5\n(x1.6)", "1.0\n(x2.7)", "2.0\n(x7.4)"])
+    ax.set_xlabel("error of the rain forecast (log-normal sd; typical multiplicative error)")
+    ax.set_ylabel("mean NSE gain over flow-only boosting")
+    ax.grid(alpha=.3); ax.set_ylim(bottom=0)
+    ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="upper right")
+    fig.tight_layout(); fig.savefig(out)
+    if str(out).endswith(".pdf"):
+        fig.savefig(Path("results_camels") / "rain_noise.png", dpi=150)
+
+
 if __name__ == "__main__":
-    per_year(); inputs(); print(basin_gains()); sensitivity(); floods()
+    per_year(); inputs(); print(basin_gains()); sensitivity(); floods(); rain_noise()

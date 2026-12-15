@@ -33,22 +33,22 @@
 
 \begin{abstract}
 \noindent
-Machine-learning river-flow forecasters are trained on the past and then used for years while climate and land use
-change. We asked how much skill such a model loses over two decades and how much yearly retraining wins back,
-compared with better inputs. Daily flow 1 to 14 days ahead was forecast at 187 USGS gauges in 24 US states
+River-flow forecasters trained on the past are used for years while climate changes. We asked how much skill such a
+model loses over two decades and how much yearly retraining wins back, compared with better inputs. Daily flow 1 to 14 days ahead was forecast at 187 USGS gauges in 24 US states
 (2000--2024) and at 602 near-natural CAMELS basins (1996--2014) with persistence, climatology, ridge regression and
-gradient boosting, with and without past rain and temperature. A model frozen on 15 early years was compared, year
-by year, with the same model refitted each year on the 15 years before it, using Nash--Sutcliffe efficiency (NSE) on
-log flow and bootstrap intervals over sites. At the USGS gauges frozen models did not measurably decay over two
+gradient boosting, with and without past rain and temperature. A model frozen on 15 early years was compared with the
+same model refitted each year on the previous 15 years, using Nash--Sutcliffe efficiency (NSE) on log flow and
+bootstrap intervals over sites. At the USGS gauges frozen models did not measurably decay over two
 decades. In CAMELS every model, persistence included, scored lower in 2010--2014 than in 1996--2000, and frozen
 boosting fell somewhat further, but the median basin's skill was unchanged and dry and wet years moved median NSE by
 up to 0.3. Retraining gave small mean gains (CAMELS: +0.004, +0.042 and +0.098 NSE at 1, 7 and 14 days) that improved only
 54--60\% of sites; a tenth of the basins accounted for almost all of the mean gain. Knowing the rain that actually
 fell in the forecast window was worth far more (+0.06, +0.24 and +0.26 NSE), and past weather little
-(+0.002 to +0.026). Retraining on only the last five years was worse than not retraining at most sites. These results
-held for 5-, 10- and 15-year windows, three boosting sizes and NSE on raw flow, which weights floods. For short-range
-data-driven forecasts at these sites, effort is better spent on rainfall forecasts than on frequent retraining, and
-retraining should be judged per site, not by its average.
+(+0.002 to +0.026). Even a rain forecast wrong by a typical factor of 2.7 was worth +0.11 NSE a week ahead, more
+than twice the retraining gain. Retraining on only the last five years was worse than not retraining at most sites. These results
+held for 5-, 10- and 15-year windows, three boosting sizes, NSE on raw flow, which weights floods, and the
+Kling--Gupta efficiency. Effort is better spent on
+rainfall forecasts than on routine retraining, which should be judged per site, not by its average.
 \end{abstract}
 
 \section{Introduction}
@@ -195,6 +195,48 @@ CAMELS basins (rain gain measured over flow-only boosting).}
 \label{fig:inputs}
 \end{figure}
 
+\subsection{An imperfect rain forecast still beats retraining}
+\label{sec:noise}
+
+The observed-rain model is an upper bound. To ask how good a rain forecast must be to beat retraining, three CAMELS
+runs replaced the forecast-window rain with a noisy version: the true total multiplied by a log-normal error with
+standard deviation 0.5, 1.0 or 2.0 on the log scale (a typical error of a factor of 1.6, 2.7 and 7.4, mean preserved),
+in training and testing alike, as for a model trained on archived forecasts. The value of the forecast fell steadily
+with its error but stayed above the retraining gain a week ahead at every level (Figure~\ref{fig:noise},
+Table~\ref{tab:noise}): with a factor-2.7 error it still added +0.111 NSE at 7 days against +0.042 for retraining,
+and with a factor-7.4 error +0.065. Two weeks ahead a factor-2.7 forecast matched retraining (+0.111 against
++0.098) and a factor-7.4 forecast fell below it. The forecast also helped almost every basin (94--98\% at 7 and 14
+days), where retraining helped about half.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Value of a rain forecast with synthetic error in CAMELS: mean NSE gain over flow-only boosting (95\% bootstrap
+interval) and share of basins improved, against the yearly retraining gain.}
+\label{tab:noise}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Rain forecast error (sd; typical factor) & 1 day & 7 days & 14 days & Improved (7 / 14 days) & Median NSE (7 / 14 days) \\
+\midrule
+Perfect (0) & +0.061 [+0.054, +0.068] & +0.239 [+0.226, +0.252] & +0.262 [+0.248, +0.276] & 95\% / 98\% & 0.711 / 0.601 \\
+0.5 (1.6) & +0.043 [+0.037, +0.049] & +0.171 [+0.159, +0.182] & +0.178 [+0.165, +0.189] & 94\% / 98\% & 0.638 / 0.505 \\
+1.0 (2.7) & +0.030 [+0.024, +0.035] & +0.111 [+0.101, +0.120] & +0.111 [+0.096, +0.122] & 95\% / 97\% & 0.558 / 0.426 \\
+2.0 (7.4) & +0.020 [+0.016, +0.024] & +0.065 [+0.057, +0.072] & +0.065 [+0.052, +0.075] & 95\% / 94\% & 0.499 / 0.369 \\
+\midrule
+Yearly retraining & +0.004 [+0.001, +0.007] & +0.042 [+0.018, +0.077] & +0.098 [+0.039, +0.183] & 55\% / 58\% & 0.426 / 0.302 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_rain_noise.pdf}
+\caption{Gain from a rain forecast over flow-only boosting as the forecast error grows (shaded: 95\% bootstrap
+interval), against the gain from yearly retraining (dashed), CAMELS.}
+\label{fig:noise}
+\end{figure}
+
 \subsection{Shorter retraining windows were worse}
 
 If change were the problem, a short window of recent years should help. It did not. At the USGS gauges a model
@@ -212,7 +254,11 @@ gave the same mean gain as 15 years but improved fewer basins (47--49\%). Smalle
 gained more from retraining and larger boosting (600 trees, 63 leaves) less, with almost identical median skill, so
 the size of the gain depends on the model but its sign and spread do not. Scoring the same forecasts on raw flow,
 which weights floods, lowered skill sharply but left the retraining gain about the same (+0.037 and +0.088 at 7 and
-14 days). Removing the 11 USGS gauges whose names indicate regulation changed every USGS result by less than 0.01.
+14 days). Scored with the Kling--Gupta efficiency \citep{gupta2009decomposition}, which rewards matching the
+variability of flow, the retraining gain was again small (+0.004, +0.030 and +0.056 KGE; 56--67\% of basins), but
+persistence ranked above both boosting models (median KGE 0.92, 0.62 and 0.50 against 0.90, 0.57 and 0.46), because
+regression smooths the flow; only the observed-rain model beat it (0.94, 0.78, 0.69). Removing the 11 USGS gauges whose
+names indicate regulation changed every USGS result by less than 0.01.
 
 \begin{table}[htbp]
 \centering
@@ -271,16 +317,18 @@ in about one basin in ten, an operator would do better to monitor per-site skill
 refit everywhere on a calendar.
 
 The largest lever by far is the rain in the forecast window. A perfect forecast of it added 0.18 to 0.26 NSE a week
-or two ahead, against 0.04 to 0.10 for retraining. Real numerical weather predictions capture only part of this, and
-their value would need to be measured directly, but the bound says where the room for improvement is.
+or two ahead, against 0.04 to 0.10 for retraining, and a forecast wrong by a typical factor of 2.7 still matched or
+beat retraining at both horizons. Real numerical weather predictions would need to be tested directly, but the
+noisy-rain runs show that the advantage does not depend on a perfect forecast.
 
 \section{Limitations}
 
 The USGS gauges were chosen by record length, not as reference catchments, and their weather is a point value at the
 gauge rather than a basin mean; CAMELS addresses both but ends in 2014. Models are simple and not tuned per site; a
-recurrent network trained on many basins could drift differently. The oracle uses observed rain, so it bounds rather
-than measures the value of real rainfall forecasts. Scores are NSE on log flow with a check on raw flow; no
-flood-event, threshold or Kling--Gupta scores \citep{gupta2009decomposition} were computed. The test periods
+recurrent network trained on many basins could drift differently. The oracle uses observed rain, so it bounds the value of
+real rainfall forecasts; the noisy-rain runs use synthetic, independent errors, whereas real forecast errors are
+correlated in space and time and depend on season and lead time. Scores are NSE on log flow with checks on raw flow and
+KGE; no flood-event or threshold scores were computed. The test periods
 (2000--2024 and 1996--2014) are a few decades; slower changes could matter over longer deployments.
 
 \section{Conclusion}
@@ -294,7 +342,7 @@ effort than routine retraining.
 \section*{Code and data availability}
 
 Code, notebooks and summary results are at \url{https://github.com/MHKhan50/hydro-shift-audit} (archived release:
-\href{https://doi.org/10.5281/zenodo.25127353}{10.5281/zenodo.25127353}). USGS data are public domain; NASA POWER
+\href{https://doi.org/10.5281/zenodo.25127352}{10.5281/zenodo.25127352}). USGS data are public domain; NASA POWER
 data are freely available; CAMELS is released under CC BY 4.0 and is downloaded at run time, not stored.
 
 \bibliographystyle{plainnat}

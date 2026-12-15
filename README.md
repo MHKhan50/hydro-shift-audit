@@ -113,6 +113,34 @@ floods far more weight.
    and 0.26. The retraining gain is about the same as on log flow (+0.04, +0.09), so the low-flow weighting of log NSE
    did not hide a larger or smaller effect of drift on peaks.
 
+### CAMELS: an imperfect rain forecast, and Kling-Gupta efficiency
+
+The observed-rain model above is an upper bound: no forecast knows the rain exactly. Three runs give the same model a
+*noisy* rain forecast instead, multiplying the true forecast-window rain by a log-normal error (sd 0.5, 1.0 and 2.0,
+i.e. a typical error of a factor of 1.6, 2.7 and 7.4; the mean is unchanged). The error is applied in training and
+testing, as it would be for a model trained on archived forecasts. A fourth run scores the main run with the
+Kling-Gupta efficiency (KGE) instead of NSE (`results_camels_rain05/`, `_rain10/`, `_rain20/`, `results_camels_kge/`;
+notebooks `notebooks/hydro_camels_rain_noise{05,10,20}_cpu.ipynb`, `notebooks/hydro_camels_kge_cpu.ipynb`).
+
+![Value of an imperfect rain forecast against yearly retraining](results_camels/rain_noise.png)
+
+| Rain forecast error (sd; typical factor) | Gain over flow-only boosting, 1 / 7 / 14 days [basins improved at 7 days] | Median NSE with the forecast, 7 / 14 days |
+|---|---|---|
+| perfect (0) | +0.061 / +0.239 / +0.262 [95%] | 0.711 / 0.601 |
+| 0.5 (x1.6) | +0.043 / +0.171 / +0.178 [94%] | 0.638 / 0.505 |
+| 1.0 (x2.7) | +0.030 / +0.111 / +0.111 [95%] | 0.558 / 0.426 |
+| 2.0 (x7.4) | +0.020 / +0.065 / +0.065 [95%] | 0.499 / 0.369 |
+| *Yearly retraining (for comparison)* | *+0.004 / +0.042 / +0.098 [55%]* | *0.426 / 0.302* |
+
+7. **Even a poor rain forecast is worth more than retraining a week ahead.** With a typical error of a factor of 2.7
+   the forecast still adds +0.11 NSE at 7 days, more than twice the retraining gain (+0.04); with a factor of 7.4 it
+   adds +0.065, still above it. At 14 days a factor-2.7 forecast matches retraining (+0.111 against +0.098) and a
+   factor-7.4 forecast falls below it. Unlike retraining, the forecast helps almost every basin (94-98%).
+8. **Under KGE, persistence beats boosting.** KGE rewards matching the variability of flow, which a regression model
+   smooths. Median KGE of retrained boosting is 0.90, 0.57 and 0.46 at 1, 7 and 14 days against 0.92, 0.62 and 0.50
+   for persistence, which it beats at only 5-14% of basins. The rain model is the only one above persistence (0.94,
+   0.78, 0.69), and the retraining gain is again small (+0.004, +0.030, +0.056 KGE; 56-67% of basins improved).
+
 ## First run: flow only, 72 gauges
 
 72 gauges in 18 states, 2000-2024 scored year by year. Means of per-gauge differences with 95% bootstrap intervals over gauges; full numbers in `results/pooled_summary.json`.
@@ -136,11 +164,11 @@ Five gauges have names that point to dams, canals or powerhouses (rule in `poole
 
 ## Limitations
 - Gauges are chosen by record length, not from a list of natural (reference) catchments.
-- Weather is observed (NASA POWER at the gauge, Daymet basin means in CAMELS); the observed-rain model bounds, but does
-  not measure, the value of a real rainfall forecast.
+- Weather is observed (NASA POWER at the gauge, Daymet basin means in CAMELS). The observed-rain model is an upper
+  bound; the noisy-rain runs replace it with synthetic forecast errors, not real numerical weather predictions.
 - Boosting is not tuned per basin; on CAMELS three sizes (150-600 trees) and windows of 5, 10 and 15 years were checked
   and gave the same conclusions.
-- Scores are NSE on log flow; on CAMELS the same comparison on flow itself (which weights floods) agreed, but no
+- Scores are NSE on log flow, checked on CAMELS with NSE on flow itself (which weights floods) and with KGE; no
   flood-event or threshold scores were computed.
 
 ## Run
