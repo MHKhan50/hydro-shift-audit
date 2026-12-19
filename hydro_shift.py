@@ -236,7 +236,7 @@ def score(test: pd.DataFrame, pred: dict, scheme: str, h: int) -> list[dict]:
     return rows
 
 
-def run(flow: pd.DataFrame, seed: int = 0, weather: dict | None = None) -> pd.DataFrame:
+def run(flow: pd.DataFrame, seed: int = 0, weather: dict | None = None, frozen_only: bool = False) -> pd.DataFrame:
     rows = []
     for h in HORIZONS:
         f = features(flow, h, weather)
@@ -244,7 +244,7 @@ def run(flow: pd.DataFrame, seed: int = 0, weather: dict | None = None) -> pd.Da
         test_all = f[f.year.isin(TEST_YEARS)]
         print(f"h={h}: frozen model on {len(frozen_tr):,} rows", flush=True)
         rows += score(test_all, fit_predict(frozen_tr, test_all, seed), "frozen", h)
-        for yr in TEST_YEARS:
+        for yr in ([] if frozen_only else TEST_YEARS):
             tr, te = f[f.year.between(yr - WINDOW, yr - 1)], f[f.year == yr]
             rows += score(te, fit_predict(tr, te, seed), "retrained", h)
             print(f"  h={h} retrained {yr}", flush=True)
@@ -266,13 +266,20 @@ def summarise(res: pd.DataFrame, flow: pd.DataFrame, n_boot: int = 2000, seed: i
             drift = (late.loc[key] - early.loc[key]).reindex(sites)
             hres[name] = {"median_nse": float(site_m.loc[key].median()), "drift_2020s_vs_2000_04": _boot(drift, rng, n_boot)}
         for m in [m for m in ("ridge", "gbm", "gbm_wx", "gbm_wx_oracle") if ("frozen", m) in site_m.index]:
-            diff = (late.loc[("retrained", m)] - late.loc[("frozen", m)]).reindex(sites)
-            hres[f"{m}_retrained_minus_frozen_2020s"] = _boot(diff, rng, n_boot)
+            if ("retrained", m) in late.index:
+                diff = (late.loc[("retrained", m)] - late.loc[("frozen", m)]).reindex(sites)
+                hres[f"{m}_retrained_minus_frozen_2020s"] = _boot(diff, rng, n_boot)
             diff = (site_m.loc[("frozen", m)] - site_m.loc[("frozen", "persistence")]).reindex(sites)
             hres[f"{m}_minus_persistence"] = _boot(diff, rng, n_boot)
         for m in ("gbm_wx", "gbm_wx_oracle"):
             if ("frozen", m) in site_m.index:
                 hres[f"{m}_minus_gbm"] = _boot((site_m.loc[("frozen", m)] - site_m.loc[("frozen", "gbm")]).reindex(sites), rng, n_boot)
+        if ("frozen", "gbm_wx_oracle") in site_m.index:
+            # the value of the rain alone: oracle over the past-weather model, on all test years and on the
+            # same late years as the retraining gain
+            o, w = ("frozen", "gbm_wx_oracle"), ("frozen", "gbm_wx")
+            hres["gbm_wx_oracle_minus_gbm_wx"] = _boot((site_m.loc[o] - site_m.loc[w]).reindex(sites), rng, n_boot)
+            hres["gbm_wx_oracle_minus_gbm_wx_late"] = _boot((late.loc[o] - late.loc[w]).reindex(sites), rng, n_boot)
         out["results"][str(h)] = hres
     lf = np.log1p(flow)
     shift = (lf[lf.index.year >= SHIFT_START].mean() - lf[lf.index.year <= BASE_END].mean())

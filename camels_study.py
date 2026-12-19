@@ -92,16 +92,18 @@ def main(argv=None):
     ap.add_argument("--gbm", choices=list(GBM), default="default", help="boosting size (sensitivity to the one fixed setting)")
     ap.add_argument("--rain-noise", type=float, default=0.0,
                     help="log-normal error (sd) on the future rain given to the oracle model: an imperfect rain forecast")
+    ap.add_argument("--frozen-only", action="store_true",
+                    help="fit only the frozen models (enough for the rain-forecast runs; retraining is unchanged by rain error)")
     ap.add_argument("--metric", choices=["nse", "nse_raw", "kge"], default="nse",
                     help="summarise NSE on log flow (default) or on flow itself, which weights peaks")
     a = ap.parse_args(argv); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     configure(); hs.WINDOW = a.window; hs.GBM_PARAMS = dict(GBM[a.gbm]); hs.RAIN_NOISE = a.rain_noise
     flow, weather = load(download(Path(a.cache)), a.max_sites)
-    res = hs.run(flow, weather=weather)
+    res = hs.run(flow, weather=weather, frozen_only=a.frozen_only)
     res.to_csv(out / "site_year_scores.csv.gz", index=False)
     s = hs.summarise(res.assign(nse=res[a.metric]), flow)
     s.update({"data": "CAMELS v1.2 (Daymet basin means, USGS streamflow)", "frozen_train": list(hs.FROZEN_TRAIN),
-              "test_years": [hs.TEST_YEARS[0], hs.TEST_YEARS[-1]], "window": hs.WINDOW, "gbm": a.gbm, "metric": a.metric, "rain_noise": a.rain_noise, "horizons": list(hs.HORIZONS)})
+              "test_years": [hs.TEST_YEARS[0], hs.TEST_YEARS[-1]], "window": hs.WINDOW, "gbm": a.gbm, "metric": a.metric, "rain_noise": a.rain_noise, "frozen_only": a.frozen_only, "horizons": list(hs.HORIZONS)})
     (out / "summary.json").write_text(json.dumps(s, indent=1))
     print(json.dumps({h: {k: round(v["median_nse"], 3) for k, v in r.items() if "median_nse" in v}
                       for h, r in s["results"].items()}, indent=1))

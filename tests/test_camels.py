@@ -50,3 +50,17 @@ def test_pipeline_runs_on_small_years(tmp_path):
     assert {"gbm_wx_oracle", "persistence"} <= set(res.model)
     s = hs.summarise(res, flow, n_boot=50)
     assert "gbm_wx_oracle_minus_gbm" in s["results"]["1"]
+
+
+def test_frozen_only_run_gives_rain_gain_over_past_weather(tmp_path):
+    import hydro_shift as hs
+    z = tmp_path / c.ARCHIVE; _fake_zip(z, years=(1980, 1989))
+    flow, wx = c.load(z)
+    c.configure()
+    hs.FROZEN_TRAIN, hs.TEST_YEARS, hs.WINDOW, hs.HORIZONS = (1980, 1984), [1986, 1987, 1988], 4, (1,)
+    hs.EARLY_END, hs.LATE_START, hs.BASE_END, hs.SHIFT_START = 1986, 1988, 1983, 1986
+    res = hs.run(flow, weather=wx, frozen_only=True)
+    assert set(res.scheme) == {"frozen"}
+    r = hs.summarise(res, flow, n_boot=50)["results"]["1"]
+    assert "gbm_wx_oracle_minus_gbm_wx" in r and "gbm_wx_oracle_minus_gbm_wx_late" in r
+    assert not any(k.endswith("_retrained_minus_frozen_2020s") for k in r)
