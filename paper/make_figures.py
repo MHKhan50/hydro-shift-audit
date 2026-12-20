@@ -13,6 +13,7 @@ OUT = Path("paper")
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
 CAM = pd.read_csv("results_camels/site_year_scores.csv.gz")
 S = json.load(open("results_camels/summary.json"))["results"]
+RV = json.load(open("results_camels/rain_vs_retraining.json"))["levels"]
 
 
 def per_year():
@@ -49,7 +50,7 @@ def inputs():
                                 ("yearly retraining, 2020-24", Y, lambda h: t(x8[h]["gbm_wx"]["retrained_minus_frozen_2020s"]))],
          "187 USGS gauges, 2000-2024")
     bars(axes[1], ["1", "7", "14"], [("past rain and temperature", B, lambda h: t(S[h]["gbm_wx_minus_gbm"])),
-                                     ("observed rain ahead (upper bound)", G, lambda h: t(S[h]["gbm_wx_oracle_minus_gbm"])),
+                                     ("observed rain ahead (upper bound)", G, lambda h: t(RV["0.0"]["horizons"][h]["rain_gain_all_years"])),
                                      ("yearly retraining, 2010-14", Y, lambda h: t(S[h]["gbm_retrained_minus_frozen_2020s"]))],
          "602 CAMELS basins, 1996-2014")
     axes[0].set_ylabel("mean NSE gain over sites (95% CI)")
@@ -96,23 +97,28 @@ def floods():
 
 
 def rain_noise(out=OUT / "fig_rain_noise.pdf"):
-    runs = [(0.0, "results_camels"), (0.5, "results_camels_rain05"), (1.0, "results_camels_rain10"), (2.0, "results_camels_rain20")]
-    R = [(sd, json.load(open(f"{d}/summary.json"))["results"]) for sd, d in runs]
-    fig, ax = plt.subplots(figsize=(6.6, 3.6))
-    for h, col in (("1", G), ("7", B), ("14", Y)):
-        x = [sd for sd, _ in R]
-        v = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["mean"] for _, r in R])
-        lo = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["lo"] for _, r in R]); hi = np.array([r[h]["gbm_wx_oracle_minus_gbm"]["hi"] for _, r in R])
-        lab = f"{h} day{'s' if h != '1' else ''}"
-        ax.plot(x, v, "o-", color=col, lw=1.8, label=f"rain forecast, {lab}")
-        ax.fill_between(x, lo, hi, color=col, alpha=.25, lw=0)
-        ax.axhline(S[h]["gbm_retrained_minus_frozen_2020s"]["mean"], color=col, ls="--", lw=1.2, label=f"yearly retraining, {lab}")
-    ax.set_xticks([0, .5, 1, 2], ["perfect\n(0)", "0.5\n(x1.6)", "1.0\n(x2.7)", "2.0\n(x7.4)"])
-    ax.set_xlabel("error of the rain forecast (log-normal sd; typical multiplicative error)")
-    ax.set_ylabel("mean NSE gain over flow-only boosting")
-    ax.grid(alpha=.3); ax.set_ylim(bottom=0)
-    ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="upper right")
-    fig.tight_layout(); fig.savefig(out)
+    sds = [0.0, 0.5, 1.0, 2.0]
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.4), sharey=True)
+    for ax, h in zip(axes, ("7", "14")):
+        r = [RV[str(sd)]["horizons"][h] for sd in sds]
+        get = lambda k, f: np.array([x[k][f] for x in r])
+        rt = r[0]["retraining_gain_gbm_late"]
+        ax.axhspan(rt["lo"], rt["hi"], color=Y, alpha=.25, lw=0)
+        ax.axhline(rt["mean"], color=Y, ls="--", lw=1.6, label="yearly retraining, mean over basins")
+        ax.fill_between(sds, get("rain_gain_late", "lo"), get("rain_gain_late", "hi"), color=B, alpha=.2, lw=0)
+        ax.plot(sds, get("rain_gain_late", "mean"), "o-", color=B, lw=1.8, label="rain forecast, mean over basins")
+        ax.fill_between(sds, get("rain_minus_retraining_late", "median_lo"), get("rain_minus_retraining_late", "median_hi"),
+                        color=G, alpha=.3, lw=0)
+        ax.plot(sds, get("rain_minus_retraining_late", "median"), "s-", color=G, lw=1.8,
+                label="rain forecast minus retraining, median basin")
+        ax.axhline(0, color="#333", lw=.6)
+        ax.set_xticks(sds, ["perfect", "\u00d71.6", "\u00d72.7", "\u00d77.4"])
+        ax.set_title(f"{h} days ahead"); ax.grid(alpha=.3); ax.set_axisbelow(True)
+        ax.set_xlabel("typical error of the rain forecast")
+    axes[0].set_ylabel("NSE gain, 2010-14 (95% CI)")
+    h_, l_ = axes[0].get_legend_handles_labels()
+    fig.legend(h_, l_, frameon=False, fontsize=8, ncol=3, loc="lower center")
+    fig.tight_layout(rect=(0, 0.1, 1, 1)); fig.savefig(out)
     if str(out).endswith(".pdf"):
         fig.savefig(Path("results_camels") / "rain_noise.png", dpi=150)
 

@@ -61,7 +61,7 @@ run's names (`..._2020s`, `..._2000_04`); here they mean 2010-2014 and 1996-2000
 Median NSE of the retrained models; gains are means over basins of paired differences.
 
 1. **The main run's pattern holds in near-natural basins.** Knowing the rain in the forecast window is worth far more
-   than anything else: +0.06, +0.24 and +0.26 NSE at 1, 7 and 14 days (positive in 79-98% of basins). Past rain and
+   than anything else: +0.06, +0.23 and +0.24 NSE over past weather at 1, 7 and 14 days (positive in 75-91% of basins). Past rain and
    temperature add only +0.002 to +0.026.
 2. **Retraining helps on average but not in most places.** At 7 and 14 days the mean gain is real (+0.04, +0.10) but
    it improves only 55-58% of basins; the median model is almost unchanged (0.423 vs 0.426 at 7 days). A few basins
@@ -124,18 +124,23 @@ notebooks `notebooks/hydro_camels_rain_noise{05,10,20}_cpu.ipynb`, `notebooks/hy
 
 ![Value of an imperfect rain forecast against yearly retraining](results_camels/rain_noise.png)
 
-| Rain forecast error (sd; typical factor) | Gain over flow-only boosting, 1 / 7 / 14 days [basins improved at 7 days] | Median NSE with the forecast, 7 / 14 days |
-|---|---|---|
-| perfect (0) | +0.061 / +0.239 / +0.262 [95%] | 0.711 / 0.601 |
-| 0.5 (x1.6) | +0.043 / +0.171 / +0.178 [94%] | 0.638 / 0.505 |
-| 1.0 (x2.7) | +0.030 / +0.111 / +0.111 [95%] | 0.558 / 0.426 |
-| 2.0 (x7.4) | +0.020 / +0.065 / +0.065 [95%] | 0.499 / 0.369 |
-| *Yearly retraining (for comparison)* | *+0.004 / +0.042 / +0.098 [55%]* | *0.426 / 0.302* |
+Rain gain = forecast model minus past-weather model; compared with the retraining gain of flow-only boosting on the
+same basins and the same years, 2010-2014 (`python camels_rain_gain.py` -> `results_camels/rain_vs_retraining.json`).
+The noisy-rain runs fit only the frozen models (`notebooks/hydro_camels_rain_frozen_cpu.ipynb`); a frozen-only rerun
+with perfect rain (`results_camels_rain00/`) reproduces the main run's numbers.
 
-7. **Even a poor rain forecast is worth more than retraining a week ahead.** With a typical error of a factor of 2.7
-   the forecast still adds +0.11 NSE at 7 days, more than twice the retraining gain (+0.04); with a factor of 7.4 it
-   adds +0.065, still above it. At 14 days a factor-2.7 forecast matches retraining (+0.111 against +0.098) and a
-   factor-7.4 forecast falls below it. Unlike retraining, the forecast helps almost every basin (94-98%).
+| Rain forecast | Rain gain, 7 days [95% CI] | Rain gain, 14 days [95% CI] | Rain minus retraining, median basin, 7 / 14 days (basins where rain wins) |
+|---|---|---|---|
+| perfect | +0.142 [+0.021, +0.224] | +0.186 [+0.101, +0.245] | +0.238 / +0.217 (86% / 86%) |
+| typical error x1.6 | +0.086 [-0.015, +0.155] | +0.099 [+0.023, +0.152] | +0.167 / +0.131 (85% / 84%) |
+| typical error x2.7 | +0.057 [+0.001, +0.094] | +0.043 [-0.009, +0.081] | +0.100 / +0.067 (83% / 81%) |
+| typical error x7.4 | +0.023 [-0.013, +0.047] | +0.012 [-0.023, +0.037] | +0.046 / +0.023 (79% / 71%) |
+| *Yearly retraining* | *+0.042 [+0.018, +0.077]* | *+0.098 [+0.039, +0.183]* | |
+
+7. **For most basins even a poor rain forecast beats retraining; on average it must be fairly good.** Per basin, the
+   forecast gains more than retraining at 71-86% of basins at every error level. In mean terms, which retraining's few
+   large gains dominate, a factor-2.7 forecast matches retraining a week ahead (+0.057 against +0.042) but two weeks
+   ahead only a factor-1.6 forecast does (+0.099 against +0.098); a factor-7.4 forecast is clearly worse at 14 days.
 8. **Under KGE, persistence beats boosting.** KGE rewards matching the variability of flow, which a regression model
    smooths. Median KGE of retrained boosting is 0.90, 0.57 and 0.46 at 1, 7 and 14 days against 0.92, 0.62 and 0.50
    for persistence, which it beats at only 5-14% of basins. The rain model is the only one above persistence (0.94,
