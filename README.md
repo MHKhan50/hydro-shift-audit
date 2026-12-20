@@ -186,6 +186,9 @@ python pooled.py && python figure.py      # pooled intervals and figure
 Kaggle (CPU, Internet on): `notebooks/hydro_shift_{east,central,west}_cpu.ipynb`, each self-contained.
 
 ## Data
+
+Per-site, per-year scores for every model are published as a dataset: [Hugging Face](https://huggingface.co/datasets/MHkhan50/hydro-shift-forecast-skill) and [Kaggle](https://www.kaggle.com/datasets/muzammalhussain11/hydro-shift-forecast-skill) (CC BY 4.0; build with `python3 dataset/build_dataset.py`).
+
 USGS water data are public domain. Gauges are chosen by rule from the NWIS site catalogue (see `sites_used.csv` in each results folder); no data are stored in this repository.
 
 ## Licence

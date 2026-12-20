@@ -1,0 +1,7 @@
+{
+ "title": "Hydro Shift: Frozen vs Retrained Streamflow Skill",
+ "id": "muzammalhussain11/hydro-shift-forecast-skill",
+ "subtitle": "Per-site yearly forecast skill at 602 CAMELS basins and 187 USGS gauges",
+ "licenses": [{"name": "CC-BY-4.0"}],
+ "keywords": ["earth and nature", "weather and climate", "time series analysis", "regression"]
+}
