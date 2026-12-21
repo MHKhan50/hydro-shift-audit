@@ -74,3 +74,19 @@ print((late.retrained - late.frozen).groupby("horizon").mean())   # retraining g
 Derived from CAMELS v1.2 (Newman et al., 2015; Addor et al., 2017; CC BY 4.0), USGS National Water Information
 System daily discharge (public domain) and NASA POWER daily weather (free to use). No raw flow or weather series are
 included, only forecast scores. This dataset is released under CC BY 4.0: please cite the paper and the sources above.
+
+## Citation
+
+```bibtex
+@misc{hussain2026hydroshiftforecastskill,
+  author       = {Hussain, Muzammal},
+  title        = {Hydro shift forecast skill (CAMELS and USGS)},
+  year         = {2026},
+  publisher    = {Hugging Face},
+  howpublished = {\url{https://huggingface.co/datasets/MHkhan50/hydro-shift-forecast-skill}}
+}
+```
+
+## Author
+
+Muzammal Hussain, software engineer, data scientist and AI researcher, Glasgow, United Kingdom. ORCID: [0009-0001-2570-5686](https://orcid.org/0009-0001-2570-5686) · [masmatixinnovations.co.uk/muzammal-hussain.html](https://masmatixinnovations.co.uk/muzammal-hussain.html)
