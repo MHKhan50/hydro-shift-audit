@@ -2,3 +2,10 @@ cache/
 __pycache__/
 .pytest_cache/
 dataset/hydro-shift-forecast-skill/
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.bbl
