@@ -204,6 +204,15 @@ python pooled.py && python figure.py      # pooled intervals and figure
 ```
 Kaggle (CPU, Internet on): `notebooks/hydro_shift_{east,central,west}_cpu.ipynb`, each self-contained.
 
+CAMELS (downloads CAMELS v1.2 at run time):
+```bash
+python camels_study.py --out results_camels                   # boosting, frozen and retrained
+python camels_rain_gain.py                                     # rain forecast against retraining
+pip install torch && python camels_lstm.py --horizons 7 14     # multi-basin LSTM (GPU used if present)
+python camels_lstm_summary.py                                  # LSTM summary next to boosting
+python paper/make_figures.py                                   # every figure in the paper
+```
+
 ## Data
 
 Per-site, per-year scores for every model are published as a dataset: [Hugging Face](https://huggingface.co/datasets/MHkhan50/hydro-shift-forecast-skill) and [Kaggle](https://www.kaggle.com/datasets/muzammalhussain11/hydro-shift-forecast-skill) (CC BY 4.0; build with `python3 dataset/build_dataset.py`).
