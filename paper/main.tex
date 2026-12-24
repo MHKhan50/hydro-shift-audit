@@ -49,7 +49,7 @@ retraining at 71--79\% of basins even when wrong by a typical factor of 7.4; in 
 large gains dominate, a forecast matched retraining a week ahead when wrong by a factor of 2.7 and two weeks ahead
 when wrong by a factor of 1.6. Retraining on only the last five years improved fewer than half of the sites and lowered
 median skill. A multi-basin LSTM matched boosting (median NSE 0.43 against 0.44 a week ahead, three seeds) and
-confirmed every finding: rain was worth +0.23 and +0.26 NSE against +0.05 and +0.07 for retraining, and a rain forecast
+confirmed the findings at 7 and 14 days: rain was worth +0.23 and +0.26 NSE against +0.05 and +0.07 for retraining, and a rain forecast
 wrong by a factor of 2.7 still matched retraining on average at both horizons. These results
 held for 5-, 10- and 15-year windows, three boosting sizes, NSE on raw flow, which weights floods, and the
 Kling--Gupta efficiency. Effort is better spent on
@@ -321,7 +321,9 @@ Recurrent networks trained on many basins are the usual deep-learning baseline f
 \citep{kratzert2019towards}, so every CAMELS comparison was repeated with one (set-up in Section~\ref{sec:methods}; Table~\ref{tab:lstm},
 Figure~\ref{fig:lstm}). The LSTM was as skilful as boosting but not better: median NSE 0.428--0.431 over three seeds a
 week ahead against 0.438, and 0.314--0.317 against 0.329 two weeks ahead (paired per basin, the LSTM was ahead at 46\%
-and 39\% of basins); at one day both reached 0.865. A larger network (128 units, 270 days of history) moved median
+and 39\% of basins); at one day both reached 0.865. One result did not carry over: at one day the observed rain
+helped the median basin (+0.034 NSE) but lowered the mean ($-0.059$, 95\% CI $-0.159$ to +0.014), because the LSTM
+did much worse with it at a few basins, so the one-day rain result rests on boosting alone. A larger network (128 units, 270 days of history) moved median
 NSE by less than 0.01. Yearly retraining again gave small mean gains that most basins did not share: +0.049 and +0.068
 NSE at 7 and 14 days in 2010--2014, improving 59\% and 53\% of basins, with medians below 0.005; a second seed gave
 +0.034 and +0.036. The observed rain in the forecast window was worth +0.232 and +0.257 NSE over past weather in the

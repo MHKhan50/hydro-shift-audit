@@ -163,6 +163,7 @@ from `python camels_lstm_summary.py`).
 
 - The LSTM is as skilful as boosting, not better; a larger network changes median NSE by less than 0.01.
 - Retraining again helps on average through a minority of basins (medians below 0.005); rain in the forecast window is worth 4-5 times more, and a forecast wrong by a factor of 2.7 still matches retraining on average.
+- At 1 day the result differs: observed rain helps the median basin (+0.034 NSE) but lowers the mean (-0.059) because the LSTM does much worse with it at a few basins.
 
 ## First run: flow only, 72 gauges
 
