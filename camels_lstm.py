@@ -20,7 +20,7 @@ Run: python camels_lstm.py --horizons 7 --seed 0 --out results_camels_lstm_h7
 """
 from __future__ import annotations
 
-import argparse, json, time
+import argparse, json, time, zlib
 from pathlib import Path
 
 import numpy as np
@@ -62,13 +62,20 @@ def standardised_inputs(dates, q, lp, t, train_years):
     return X, qz.astype(np.float32), qm, qs
 
 
-def future_rain(lp_raw_rain: np.ndarray, h: int) -> np.ndarray:
-    """Observed rain summed over t+1..t+h, log1p; [S, T] (NaN at the end of the record)."""
+def future_rain(lp_raw_rain: np.ndarray, h: int, sites=None, noise: float = 0.0) -> np.ndarray:
+    """Observed rain summed over t+1..t+h, log1p; [S, T] (NaN at the end of the record).
+
+    noise > 0 imitates an imperfect rain forecast exactly as hydro_shift does: a mean-preserving
+    log-normal error with this standard deviation, seeded by site and horizon."""
     r = np.expm1(lp_raw_rain)
     c = np.concatenate([np.zeros((r.shape[0], 1)), np.cumsum(r, 1)], 1)
     out = np.full(r.shape, np.nan)
     T = r.shape[1]
     out[:, : T - h] = c[:, 1 + h: T + 1] - c[:, 1: T - h + 1]
+    if noise > 0:
+        for i, s in enumerate(sites):
+            rng = np.random.default_rng(zlib.crc32(f"{s}|{h}".encode()))
+            out[i] *= np.exp(rng.normal(-noise ** 2 / 2, noise, T))
     return np.log1p(out)
 
 
@@ -98,20 +105,21 @@ def make_model(torch, oracle: bool, hidden: int = 64):
     return Net()
 
 
-def fit_predict(torch, X, qz, frain_z, tr_rows, te_rows, h, oracle, seed, epochs, per_epoch, batch=512):
+def fit_predict(torch, X, qz, frain_z, tr_rows, te_rows, h, oracle, seed, epochs, per_epoch, batch=512,
+                hidden=64, device="cpu"):
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     off = np.arange(-SEQ + 1, 1)
 
     def batch_xy(si, ti):
-        x = torch.from_numpy(X[si[:, None], ti[:, None] + off])
-        e = torch.from_numpy(frain_z[si, ti].astype(np.float32)) if oracle else None
+        x = torch.from_numpy(X[si[:, None], ti[:, None] + off]).to(device)
+        e = torch.from_numpy(frain_z[si, ti].astype(np.float32)).to(device) if oracle else None
         return x, e
 
     si, ti = tr_rows
     ytr = qz[si, ti + h]
     ok = np.isfinite(ytr) & (ti >= SEQ - 1) & (np.isfinite(frain_z[si, ti]) if oracle else True)
     si, ti, ytr = si[ok], ti[ok], ytr[ok]
-    net = make_model(torch, oracle)
+    net = make_model(torch, oracle, hidden).to(device)
     opt = torch.optim.Adam(net.parameters(), lr=1e-3)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     for ep in range(epochs):
@@ -119,7 +127,7 @@ def fit_predict(torch, X, qz, frain_z, tr_rows, te_rows, h, oracle, seed, epochs
         for k in range(0, len(pick), batch):
             b = pick[k: k + batch]
             x, e = batch_xy(si[b], ti[b])
-            loss = torch.nn.functional.mse_loss(net(x, e), torch.from_numpy(ytr[b]))
+            loss = torch.nn.functional.mse_loss(net(x, e), torch.from_numpy(ytr[b]).to(device))
             opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step()
             tot += float(loss) * len(b)
         sched.step()
@@ -133,18 +141,21 @@ def fit_predict(torch, X, qz, frain_z, tr_rows, te_rows, h, oracle, seed, epochs
         for k in range(0, len(gi), 4096):
             b = gi[k: k + 4096]
             x, e = batch_xy(si[b], ti[b])
-            out[b] = net(x, e).numpy()
+            out[b] = net(x, e).cpu().numpy()
     return out
 
 
-def run(flow, weather, horizons, seed, epochs, per_epoch, schemes, models, out=None):
+def run(flow, weather, horizons, seed, epochs, per_epoch, schemes, models, out=None, hidden=64, rain_noise=0.0,
+        batch=512):
     import torch
     torch.set_num_threads(max(1, __import__("os").cpu_count() or 1))
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print("device:", device, flush=True)
     dates, q, lp, t = build_arrays(flow, weather)
     rows = []
     for h in horizons:
         feat = hs.features(flow, h, weather)
-        fr = future_rain(lp, h)
+        fr = future_rain(lp, h, list(flow.columns), rain_noise)
         fits = []
         if "frozen" in schemes:
             fits.append(("frozen", hs.FROZEN_TRAIN, feat[feat.year.isin(hs.TEST_YEARS)]))
@@ -161,7 +172,8 @@ def run(flow, weather, horizons, seed, epochs, per_epoch, schemes, models, out=N
             for name in models:
                 t0 = time.time()
                 print(f"h={h} {scheme} {years} {name}: {len(train):,} training rows", flush=True)
-                z = fit_predict(torch, X, qz, frz, tr_rows, te_rows, h, name.endswith("oracle"), seed, epochs, per_epoch)
+                z = fit_predict(torch, X, qz, frz, tr_rows, te_rows, h, name.endswith("oracle"), seed, epochs, per_epoch,
+                                batch=batch, hidden=hidden, device=device)
                 pred[name] = z * qs[te_rows[0]] + qm[te_rows[0]]
                 print(f"  done in {(time.time() - t0) / 60:.1f} min", flush=True)
             rows += hs.score(test, pred, scheme, h)
@@ -180,14 +192,21 @@ def main(argv=None):
     ap.add_argument("--schemes", nargs="+", default=["frozen", "retrained"], choices=["frozen", "retrained"])
     ap.add_argument("--models", nargs="+", default=["lstm_wx", "lstm_wx_oracle"], choices=["lstm_wx", "lstm_wx_oracle"])
     ap.add_argument("--max-sites", type=int, default=None)
+    ap.add_argument("--hidden", type=int, default=64)
+    ap.add_argument("--seq", type=int, default=90, help="days of history the LSTM reads")
+    ap.add_argument("--batch", type=int, default=512)
+    ap.add_argument("--rain-noise", type=float, default=0.0, help="log-normal error on the future rain (oracle model)")
     a = ap.parse_args(argv); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    global SEQ
+    SEQ = a.seq
     cs.configure(); hs.HORIZONS = tuple(a.horizons)
     flow, weather = cs.load(cs.download(Path(a.cache)), a.max_sites)
-    res = run(flow, weather, a.horizons, a.seed, a.epochs, a.per_epoch, a.schemes, a.models, out)
+    res = run(flow, weather, a.horizons, a.seed, a.epochs, a.per_epoch, a.schemes, a.models, out, a.hidden,
+              a.rain_noise, a.batch)
     res.to_csv(out / "site_year_scores.csv.gz", index=False)
     med = res.groupby(["horizon", "scheme", "model"]).nse.median().round(3)
     (out / "run.json").write_text(json.dumps({"horizons": a.horizons, "seed": a.seed, "epochs": a.epochs,
-                                              "per_epoch": a.per_epoch, "seq": SEQ, "schemes": a.schemes,
+                                              "per_epoch": a.per_epoch, "seq": SEQ, "hidden": a.hidden, "rain_noise": a.rain_noise, "schemes": a.schemes,
                                               "models": a.models, "n_sites": int(res.site.nunique()),
                                               "median_nse": {" ".join(map(str, k)): v for k, v in med.items()}}, indent=1))
     print(med.to_string())
