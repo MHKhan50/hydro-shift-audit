@@ -48,7 +48,9 @@ little (+0.002 to +0.026). On the same basins and years as retraining, a rain fo
 retraining at 71--79\% of basins even when wrong by a typical factor of 7.4; in mean terms, which retraining's few
 large gains dominate, a forecast matched retraining a week ahead when wrong by a factor of 2.7 and two weeks ahead
 when wrong by a factor of 1.6. Retraining on only the last five years improved fewer than half of the sites and lowered
-median skill. These results
+median skill. A multi-basin LSTM matched boosting (median NSE 0.43 against 0.44 a week ahead, three seeds) and
+confirmed every finding: rain was worth +0.23 and +0.26 NSE against +0.05 and +0.07 for retraining, and a rain forecast
+wrong by a factor of 2.7 still matched retraining on average at both horizons. These results
 held for 5-, 10- and 15-year windows, three boosting sizes, NSE on raw flow, which weights floods, and the
 Kling--Gupta efficiency. Effort is better spent on
 rainfall forecasts than on routine retraining, which should be judged per site, not by its average.
@@ -88,6 +90,7 @@ the Hydro-Climatic Data Network (HCDN-2009), chosen for minimal human disturbanc
 \citep{newman2015development,addor2017camels}. We kept the 602 basins with flow on at least 90\% of days.
 
 \section{Methods}
+\label{sec:methods}
 
 \textbf{Task and features.} The target is log(1 + flow) $h$ days ahead ($h$ = 1, 7 and 14; 3 days also for the USGS
 gauges). Features known on the forecast day are the last seven daily log flows, the 30-day mean log flow and the
@@ -99,6 +102,12 @@ the forecast window; it is an upper bound on what a perfect rainfall forecast co
 \textbf{Models.} Persistence (today's flow), day-of-year climatology, ridge regression and gradient boosting
 (histogram-based, 300 trees, learning rate 0.05, 31 leaves; scikit-learn \citep{pedregosa2011scikit}). Each model is
 fitted once across all sites, with flow standardised per site from the training years only.
+A multi-basin LSTM \citep{hochreiter1997long,kratzert2019towards} checks that the results are not specific to
+boosting: one recurrent layer of 64 units reads the last 90 days of log flow, rain, mean temperature, a missing-flow
+flag and the day of year, all standardised per basin on the training years, and predicts log flow $h$ days ahead; the
+oracle variant also receives the observed rain over the forecast window. It is trained on 150,000 sequences per epoch
+for 8 epochs (Adam, cosine learning rate, dropout 0.2) with PyTorch \citep{paszke2019pytorch}, frozen on 1981--1995 for CAMELS
+and retrained for each of 2010--2014 on the 15 years before, and is scored on exactly the same site-days as boosting.
 
 \textbf{Schemes.} The \emph{frozen} scheme trains once on the first 15 years (1985--1999 for USGS, 1981--1995 for
 CAMELS) and is used for every test year (2000--2024 and 1996--2014). The \emph{retrained} scheme refits the model
@@ -305,6 +314,60 @@ lengths (left) and for three boosting sizes and NSE on raw flow (right).}
 \label{fig:sens}
 \end{figure}
 
+\subsection{A multi-basin LSTM gives the same answers}
+\label{sec:lstm}
+
+Recurrent networks trained on many basins are the usual deep-learning baseline for CAMELS
+\citep{kratzert2019towards}, so every CAMELS comparison was repeated with one (set-up in Section~\ref{sec:methods}; Table~\ref{tab:lstm},
+Figure~\ref{fig:lstm}). The LSTM was as skilful as boosting but not better: median NSE 0.428--0.431 over three seeds a
+week ahead against 0.438, and 0.314--0.317 against 0.329 two weeks ahead (paired per basin, the LSTM was ahead at 46\%
+and 39\% of basins); at one day both reached 0.865. A larger network (128 units, 270 days of history) moved median
+NSE by less than 0.01. Yearly retraining again gave small mean gains that most basins did not share: +0.049 and +0.068
+NSE at 7 and 14 days in 2010--2014, improving 59\% and 53\% of basins, with medians below 0.005; a second seed gave
++0.034 and +0.036. The observed rain in the forecast window was worth +0.232 and +0.257 NSE over past weather in the
+same years and beat retraining at 92\% and 91\% of basins. With rain-forecast error the LSTM drew a slightly more
+favourable picture for rain than boosting: a forecast wrong by a factor of 2.7 still matched retraining in mean terms
+at both horizons (paired difference +0.051, 95\% CI +0.017 to +0.077, and +0.038, $-0.010$ to +0.074) and beat it at
+85\% and 84\% of basins, while a factor-7.4 forecast fell short on average but still helped the median basin more than
+retraining (74\% and 72\% of basins).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Multi-basin LSTM in CAMELS. Median NSE over 602 basins, 1996--2014, frozen models (range over three seeds);
+gains in 2010--2014, mean over basins with 95\% bootstrap intervals and the share of basins with a positive gain.}
+\label{tab:lstm}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+& 7 days & 14 days \\
+\midrule
+Median NSE, LSTM (past weather) & 0.428--0.431 & 0.314--0.317 \\
+Median NSE, larger LSTM & 0.435 & 0.323 \\
+Median NSE, boosting (past weather) & 0.438 & 0.329 \\
+Median NSE, LSTM with observed rain & 0.715--0.724 & 0.610--0.617 \\
+\midrule
+Retraining gain, LSTM & +0.049 [+0.020, +0.085] (59\%) & +0.068 [+0.031, +0.118] (53\%) \\
+Retraining gain, LSTM, second seed & +0.034 [+0.013, +0.063] (58\%) & +0.036 [+0.007, +0.069] (53\%) \\
+Rain gain, perfect forecast & +0.232 [+0.186, +0.268] (92\%) & +0.257 [+0.203, +0.306] (91\%) \\
+Rain gain, typical error $\times$2.7 & +0.101 [+0.093, +0.109] (85\%) & +0.107 [+0.082, +0.137] (84\%) \\
+Rain gain, typical error $\times$7.4 & +0.007 [$-$0.026, +0.030] (74\%) & +0.019 [$-$0.004, +0.038] (72\%) \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize Shares in the rain rows are the basins where the rain gain exceeds the LSTM's own retraining gain.
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_lstm.pdf}
+\caption{Figure~\ref{fig:noise} repeated with the multi-basin LSTM: mean rain gain over past weather (blue), mean
+retraining gain (yellow, dashed) and the per-basin difference for the median basin (green), CAMELS 2010--2014, 95\%
+bootstrap intervals.}
+\label{fig:lstm}
+\end{figure}
+
 \subsection{Floods are harder, and the ranking of inputs is the same}
 
 On raw flow, median NSE fell to 0.61, 0.10 and 0.05 at 1, 7 and 14 days for retrained boosting, and persistence
@@ -344,8 +407,8 @@ would need to be tested directly.
 \section{Limitations}
 
 The USGS gauges were chosen by record length, not as reference catchments, and their weather is a point value at the
-gauge rather than a basin mean; CAMELS addresses both but ends in 2014. Models are simple and not tuned per site; a
-recurrent network trained on many basins could drift differently. The oracle uses observed rain, so it bounds the value of
+gauge rather than a basin mean; CAMELS addresses both but ends in 2014. Models are not tuned per site; the LSTM was checked only on CAMELS, in one configuration and a larger one, without
+the static basin attributes that state-of-the-art CAMELS models use, and retrained only for the last five test years. The oracle uses observed rain, so it bounds the value of
 real rainfall forecasts; the noisy-rain runs use synthetic, independent errors, whereas real forecast errors are
 correlated in space and time and depend on season and lead time. The rain-against-retraining comparison uses
 only the last five test years, where intervals on mean gains are wide. Scores are NSE on log flow with checks on raw flow and
@@ -357,7 +420,7 @@ KGE; no flood-event or threshold scores were computed. The test periods
 Data-driven streamflow forecasters frozen on 15 years did not measurably decay over the next two decades at 187 USGS
 gauges, and in 602 CAMELS basins they decayed only modestly and mostly in a minority of basins. Retraining every year gave small mean gains that most sites did not share, and a short
 recent window helped fewer than half of them. Knowing the rain in the forecast window was worth several times more,
-and even an imperfect rain forecast beat retraining at most basins. For
+and even an imperfect rain forecast beat retraining at most basins, with boosting and with a multi-basin LSTM alike. For
 forecasts of up to two weeks at these sites, better rainfall inputs and per-site monitoring are a better use of
 effort than routine retraining.
 

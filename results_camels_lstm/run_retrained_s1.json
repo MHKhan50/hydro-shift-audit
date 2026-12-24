@@ -1,0 +1,23 @@
+{
+ "horizons": [
+  7,
+  14
+ ],
+ "seed": 1,
+ "epochs": 8,
+ "per_epoch": 150000,
+ "seq": 90,
+ "hidden": 64,
+ "rain_noise": 0.0,
+ "schemes": [
+  "retrained"
+ ],
+ "models": [
+  "lstm_wx"
+ ],
+ "n_sites": 602,
+ "median_nse": {
+  "7 retrained lstm_wx": 0.445,
+  "14 retrained lstm_wx": 0.349
+ }
+}

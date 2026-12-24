@@ -123,5 +123,33 @@ def rain_noise(out=OUT / "fig_rain_noise.pdf"):
         fig.savefig(Path("results_camels") / "rain_noise.png", dpi=150)
 
 
+def lstm(out=OUT / "fig_lstm.pdf"):
+    """The rain-against-retraining comparison of Figure 5, repeated with the multi-basin LSTM."""
+    LS = json.load(open("results_camels_lstm/summary.json"))["horizons"]
+    sds = [0.0, 0.5, 1.0, 2.0]
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.4), sharey=True)
+    for ax, h in zip(axes, ("7", "14")):
+        r = [LS[h]["rain"][str(sd)] for sd in sds]
+        get = lambda k, f: np.array([x[k][f] for x in r])
+        rt = LS[h]["retraining_gain_late_seed0"]
+        ax.axhspan(rt["lo"], rt["hi"], color=Y, alpha=.25, lw=0)
+        ax.axhline(rt["mean"], color=Y, ls="--", lw=1.6, label="yearly retraining, mean over basins")
+        ax.fill_between(sds, get("rain_gain_late", "lo"), get("rain_gain_late", "hi"), color=B, alpha=.2, lw=0)
+        ax.plot(sds, get("rain_gain_late", "mean"), "o-", color=B, lw=1.8, label="rain forecast, mean over basins")
+        ax.fill_between(sds, get("rain_minus_retraining_late", "median_lo"), get("rain_minus_retraining_late", "median_hi"),
+                        color=G, alpha=.3, lw=0)
+        ax.plot(sds, get("rain_minus_retraining_late", "median"), "s-", color=G, lw=1.8,
+                label="rain forecast minus retraining, median basin")
+        ax.axhline(0, color="#333", lw=.6)
+        ax.set_xticks(sds, ["perfect", "\u00d71.6", "\u00d72.7", "\u00d77.4"])
+        ax.set_title(f"LSTM, {h} days ahead"); ax.grid(alpha=.3); ax.set_axisbelow(True)
+        ax.set_xlabel("typical error of the rain forecast")
+    axes[0].set_ylabel("NSE gain, 2010-14 (95% CI)")
+    h_, l_ = axes[0].get_legend_handles_labels()
+    fig.legend(h_, l_, frameon=False, fontsize=8, ncol=3, loc="lower center")
+    fig.tight_layout(rect=(0, 0.1, 1, 1)); fig.savefig(out)
+    fig.savefig(Path("results_camels_lstm") / "rain_vs_retraining_lstm.png", dpi=150)
+
+
 if __name__ == "__main__":
-    per_year(); inputs(); print(basin_gains()); sensitivity(); floods(); rain_noise()
+    per_year(); inputs(); print(basin_gains()); sensitivity(); floods(); rain_noise(); lstm()

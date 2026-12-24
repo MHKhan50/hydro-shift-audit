@@ -4,7 +4,7 @@
 
 **Question.** A river-flow forecaster trained on the past is usually deployed for years without retraining. As rivers change, how much does it lose, and how much does yearly retraining win back?
 
-**Status:** main run done (187 gauges with weather, December 2026).
+**Status:** complete (December 2026). Paper: [`paper/main.pdf`](paper/main.pdf), *Retrain or Wait for Rain?*
 
 ## Design
 - **Data:** daily mean discharge (USGS NWIS, parameter 00060) for stream gauges with near-complete records from 1985 to 2024, four gauges per state in 18 states, run as three regions (east, central, west).
@@ -145,6 +145,24 @@ with perfect rain (`results_camels_rain00/`) reproduces the main run's numbers.
    smooths. Median KGE of retrained boosting is 0.90, 0.57 and 0.46 at 1, 7 and 14 days against 0.92, 0.62 and 0.50
    for persistence, which it beats at only 5-14% of basins. The rain model is the only one above persistence (0.94,
    0.78, 0.69), and the retraining gain is again small (+0.004, +0.030, +0.056 KGE; 56-67% of basins improved).
+
+### CAMELS: a multi-basin LSTM gives the same answers
+One LSTM layer (64 units) reads the last 90 days of flow, rain, temperature and season for all 602 basins at once,
+frozen on 1981-1995 and retrained for each of 2010-2014, scored on the same site-days as boosting
+(`camels_lstm.py`, notebooks `notebooks/hydro_camels_lstm_*.ipynb`, 11 Kaggle runs; `results_camels_lstm/summary.json`
+from `python camels_lstm_summary.py`).
+
+![Rain forecast against retraining, LSTM](results_camels_lstm/rain_vs_retraining_lstm.png)
+
+| | 7 days | 14 days |
+|---|---|---|
+| Median NSE: LSTM (3 seeds) / larger LSTM / boosting | 0.428-0.431 / 0.435 / 0.438 | 0.314-0.317 / 0.323 / 0.329 |
+| Retraining gain, 2010-14 (basins improved) | +0.049 [+0.020, +0.085] (59%) | +0.068 [+0.031, +0.118] (53%) |
+| Perfect rain forecast gain, 2010-14 (beats retraining at) | +0.232 [+0.186, +0.268] (92%) | +0.257 [+0.203, +0.306] (91%) |
+| Rain forecast wrong by ×2.7 (beats retraining at) | +0.101 [+0.093, +0.109] (85%) | +0.107 [+0.082, +0.137] (84%) |
+
+- The LSTM is as skilful as boosting, not better; a larger network changes median NSE by less than 0.01.
+- Retraining again helps on average through a minority of basins (medians below 0.005); rain in the forecast window is worth 4-5 times more, and a forecast wrong by a factor of 2.7 still matches retraining on average.
 
 ## First run: flow only, 72 gauges
 

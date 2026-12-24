@@ -1,0 +1,26 @@
+{
+ "horizons": [
+  7,
+  14
+ ],
+ "seed": 0,
+ "epochs": 8,
+ "per_epoch": 300000,
+ "seq": 270,
+ "hidden": 128,
+ "rain_noise": 0.0,
+ "schemes": [
+  "frozen"
+ ],
+ "models": [
+  "lstm_wx",
+  "lstm_wx_oracle"
+ ],
+ "n_sites": 602,
+ "median_nse": {
+  "7 frozen lstm_wx": 0.446,
+  "7 frozen lstm_wx_oracle": 0.728,
+  "14 frozen lstm_wx": 0.334,
+  "14 frozen lstm_wx_oracle": 0.621
+ }
+}
