@@ -1,6 +1,7 @@
 # hydro-shift-audit
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25127352.svg)](https://doi.org/10.5281/zenodo.25127352)
+[![tests](https://github.com/MHKhan50/hydro-shift-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/MHKhan50/hydro-shift-audit/actions/workflows/tests.yml)
 
 **Question.** A river-flow forecaster trained on the past is usually deployed for years without retraining. As rivers change, how much does it lose, and how much does yearly retraining win back?
 
