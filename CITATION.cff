@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Frozen versus retrained streamflow forecasts under climate shift: USGS gauges and CAMELS basins"
 abstract: "Daily streamflow forecasts at 187 USGS gauges and 602 near-natural CAMELS basins: knowing the rain in the forecast window adds far more skill than retraining; yearly retraining gains little and improves only 54-60% of sites; an imperfect rain forecast beats retraining at most basins, but on average must be within a factor of about 2 to match it two weeks ahead."
-version: 0.3.0
-date-released: 2026-12-20
+version: 0.5.0
+date-released: 2026-12-24
 type: software
 license: MIT
 repository-code: "https://github.com/MHKhan50/hydro-shift-audit"
