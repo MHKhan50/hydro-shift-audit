@@ -15,7 +15,7 @@
 - **Metric:** Nash-Sutcliffe efficiency on log flow per gauge and year; differences paired by gauge with 95% bootstrap intervals over gauges.
 
 ## Main run: rain and temperature, 187 gauges
-Eight gauges per state in 24 states, with daily rain and temperature from NASA POWER (`--weather --per-state 8`, notebooks `*_weather_x8_cpu.ipynb`). Four gauges the catalogue listed under the wrong state (two in Alberta, one in Arizona, one on the Canadian border) are left out, which leaves 187. Means of per-gauge differences with 95% bootstrap intervals; `results_x8/pooled_summary.json` (`python pooled_weather.py`).
+Eight gauges per state in 24 states, with daily rain and temperature from NASA POWER (`--weather --per-state 8`, notebooks `*_weather_x8_cpu.ipynb`). Of the 192 gauges drawn, one (Bayou Toro near Toro, LA) returned no usable daily record and four the catalogue listed under the wrong state (two in Alberta, one in Arizona, one on the Canadian border) are left out, which leaves 187. Means of per-gauge differences with 95% bootstrap intervals; `results_x8/pooled_summary.json` (`python pooled_weather.py`).
 
 | | 1 day ahead | 7 days ahead |
 |---|---|---|
